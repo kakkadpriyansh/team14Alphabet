@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Case Precedent Finder | Team 14</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --ink: #142033;
+    --muted: #5b6678;
+    --line: #dde3ee;
+    --card: #ffffff;
+    --blue: #2563eb;
+    --blue-soft: #e8efff;
+    --navy: #1e3a8a;
+    --green: #15803d;
+    --green-soft: #e6f6ec;
+    --red: #b91c1c;
+    --red-soft: #fdecec;
+    --amber: #a16207;
+    --amber-soft: #fdf5dc;
+    --purple: #6d28d9;
+    --purple-soft: #f0eaff;
+    --teal: #0f766e;
+    --teal-soft: #e0f4f1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0f1724; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); }
+
+  .stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
+  .slide {
+    position: absolute; inset: 0; background: var(--bg); border-radius: 14px; overflow: hidden;
+    padding: 52px 72px 64px; display: none; flex-direction: column;
+  }
+  .slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--blue); }
+  .slide.active { display: flex; animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
+  h1 { font-size: 60px; line-height: 1.06; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-size: 38px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; margin-bottom: 24px; }
+  h3 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  p, li { font-size: 20px; line-height: 1.5; color: var(--ink); }
+  .muted { color: var(--muted); }
+  .small, .small li { font-size: 16.5px; }
+  .lead { font-size: 22px; color: var(--muted); margin-top: -12px; margin-bottom: 22px; max-width: 1050px; }
+
+  ul.clean { list-style: none; }
+  ul.clean li { padding-left: 24px; position: relative; margin-bottom: 9px; }
+  ul.clean li::before { content: ""; position: absolute; left: 4px; top: 12px; width: 8px; height: 8px; background: var(--blue); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .card p, .card li { font-size: 17px; }
+  .card.accent { border-top: 4px solid var(--blue); }
+  .card.a-green { border-top: 4px solid var(--green); }
+  .card.a-red { border-top: 4px solid var(--red); }
+  .card.a-amber { border-top: 4px solid var(--amber); }
+  .card.a-purple { border-top: 4px solid var(--purple); }
+  .card.a-teal { border-top: 4px solid var(--teal); }
+
+  .tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; margin-bottom: 10px; letter-spacing: .05em; text-transform: uppercase; }
+  .t-blue { background: var(--blue-soft); color: var(--blue); }
+  .t-green { background: var(--green-soft); color: var(--green); }
+  .t-red { background: var(--red-soft); color: var(--red); }
+  .t-amber { background: var(--amber-soft); color: var(--amber); }
+  .t-purple { background: var(--purple-soft); color: var(--purple); }
+  .t-teal { background: var(--teal-soft); color: var(--teal); }
+
+  .num { width: 36px; height: 36px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+
+  .quote { background: var(--card); border-left: 5px solid var(--blue); border-radius: 8px; padding: 16px 22px; font-size: 21px; font-style: italic; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 15px; background: #eef1f7; padding: 2px 6px; border-radius: 4px; }
+
+  /* flow */
+  .flow { display: flex; align-items: stretch; }
+  .step { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 16px; }
+  .step h3 { font-size: 18px; }
+  .step p { font-size: 15.5px; color: var(--muted); line-height: 1.42; }
+  .arrow { width: 30px; display: flex; align-items: center; justify-content: center; color: var(--blue); font-size: 24px; font-weight: 800; }
+
+  /* results */
+  .ticket { background: #fff; border: 1px dashed #9fb3d9; border-radius: 10px; padding: 14px 20px; font-size: 19px; margin-bottom: 16px; }
+  .ticket b { color: var(--blue); }
+  .result { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 11px; }
+  .result p { font-size: 17.5px; }
+  .chip { flex: 0 0 auto; width: 74px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .06em; padding: 6px 0; border-radius: 4px; text-transform: uppercase; }
+  .score { margin-left: auto; font-weight: 800; font-size: 19px; color: var(--green); white-space: nowrap; padding-left: 12px; }
+
+  /* weights bar */
+  .bar { display: flex; height: 50px; border-radius: 8px; overflow: hidden; margin: 4px 0 20px; font-weight: 700; color: #fff; font-size: 16px; }
+  .bar div { display: flex; align-items: center; justify-content: center; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 11px 15px; font-size: 16px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+  th { background: #eef2f9; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; text-align: center; }
+  .stat .val { font-size: 48px; font-weight: 800; color: var(--blue); line-height: 1.1; }
+  .stat .lbl { font-size: 16.5px; color: var(--muted); margin-top: 6px; }
+
+  .note { background: #eef2f9; border-radius: 10px; padding: 13px 18px; font-size: 16px; margin-top: 18px; color: var(--muted); }
+
+  /* title slide */
+  .title-slide { background: linear-gradient(135deg, #172f7a 0%, #1d4ed8 60%, #3b82f6 100%); color: #fff; justify-content: center; }
+  .title-slide::before { display: none; }
+  .title-slide h1, .title-slide p { color: #fff; }
+  .title-slide .kicker { color: #c7dbff; }
+  .logo { width: 72px; height: 72px; border-radius: 14px; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; margin-bottom: 26px; }
+  .pill-row { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+  .pill { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.35); border-radius: 6px; padding: 8px 16px; font-size: 16.5px; }
+
+  .footer { position: absolute; left: 72px; right: 72px; bottom: 20px; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .title-slide .footer { color: #c7dbff; }
+
+  .controls { position: fixed; bottom: 16px; right: 20px; display: flex; gap: 8px; align-items: center; z-index: 10; }
+  .controls button { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  .controls button:hover { background: rgba(255,255,255,.25); }
+  .counter { color: #cbd5e1; font-size: 14px; min-width: 60px; text-align: center; }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: #60a5fa; transition: width .3s; z-index: 10; }
+  .hint { position: fixed; bottom: 20px; left: 20px; color: #64748b; font-size: 13px; }
+  .controls, .hint { transition: opacity .4s; }
+  body.idle .controls, body.idle .hint { opacity: 0; pointer-events: none; }
+  body.idle { cursor: none; }
+  @media print {
+    html, body { background: #fff; }
+    .controls, .progress, .hint { display: none; }
+    .stage { position: static; display: block; }
+    .deck { transform: none !important; width: 1280px; height: auto; }
+    .slide { display: flex !important; position: relative; height: 720px; page-break-after: always; border-radius: 0; animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="stage">
+<div class="deck" id="deck">
+
+  <!-- 1. Title -->
+  <section class="slide title-slide">
+    <div class="logo">CP</div>
+    <div class="kicker">Team 14 &middot; Customer Support Operations &amp; Knowledge Retrieval</div>
+    <h1>Case Intelligence &amp;<br>Precedent Finder</h1>
+    <p style="font-size:24px; margin-top:18px; max-width:980px;">
+      An AI-assisted triage assistant that reads a new customer problem and instantly shows the support agent
+      the matching past cases, live cases, known bugs and troubleshooting playbooks, with clear next steps.
+    </p>
+    <div class="pill-row">
+      <span class="pill">AI-assisted case triage</span>
+      <span class="pill">Cross-repository precedent discovery</span>
+      <span class="pill">Guided resolution</span>
+    </div>
+    <div class="footer"><span>Team 14</span><span>Use the arrow keys to move</span></div>
+  </section>
+
+  <!-- 2. Background -->
+  <section class="slide">
+    <div class="kicker">Background</div>
+    <h2>Every new ticket starts with the same three questions</h2>
+    <p class="lead">Before a Technical Support Representative (TSR) troubleshoots from scratch, they need to know whether the answer already exists.</p>
+    <div class="grid3">
+      <div class="card accent"><div class="num">1</div><h3>Have we solved this before?</h3><p class="muted">The answer may sit in thousands of historical resolved tickets.</p></div>
+      <div class="card a-red"><div class="num" style="background:var(--red)">2</div><h3>Is someone dealing with it right now?</h3><p class="muted">Another agent may be investigating the same issue for another customer today.</p></div>
+      <div class="card a-purple"><div class="num" style="background:var(--purple)">3</div><h3>Is there a known bug or official playbook?</h3><p class="muted">Engineering bugs and runbooks live in separate systems.</p></div>
+    </div>
+    <div class="card" style="margin-top:22px;">
+      <p><b>Today:</b> agents search ticket archives, live case queues, bug trackers and knowledge bases <b>one by one, by hand</b>. The problem statement calls this <b>the Precedent Discovery Bottleneck</b>.</p>
+    </div>
+    <div class="footer"><span>Team 14</span><span>2</span></div>
+  </section>
+
+  <!-- 3. Root causes -->
+  <section class="slide">
+    <div class="kicker">The problem in detail</div>
+    <h2>Why agents miss answers that already exist</h2>
+    <div class="grid3">
+      <div class="card accent">
+        <span class="tag t-blue">Vocabulary gap</span>
+        <h3>Customers and engineers use different words</h3>
+        <p class="muted" style="margin-bottom:10px;">Customer: <i>"Reports hang on export after yesterday's update."</i></p>
+        <p class="muted" style="margin-bottom:10px;">Bug record: <i>"Thread-pool starvation in CSV serializer."</i></p>
+        <p>Keyword search cannot connect the two.</p>
+      </div>
+      <div class="card a-red">
+        <span class="tag t-red">Blind to live issues</span>
+        <h3>Search looks only at closed tickets</h3>
+        <p class="muted" style="margin-bottom:10px;">When a new problem hits many customers at once, several agents investigate the same thing in parallel.</p>
+        <p>Nobody sees that a colleague is already on it.</p>
+      </div>
+      <div class="card a-amber">
+        <span class="tag t-amber">Noisy matches</span>
+        <h3>Too many loose results</h3>
+        <p class="muted" style="margin-bottom:10px;">Broad searches return dozens of tickets from other product versions, abandoned threads and guesses that were never confirmed.</p>
+        <p>Agents waste triage minutes on dead ends.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px; background:var(--red-soft); border-color:#f3c4c4;">
+      <p><b>The result:</b> duplicate investigations, inconsistent fixes, and longer resolution times for customers.</p>
+    </div>
+    <div class="footer"><span>Team 14</span><span>3</span></div>
+  </section>
+
+  <!-- 4. The challenge -->
+  <section class="slide">
+    <div class="kicker">The challenge we took on</div>
+    <h2>Build a Case &amp; Precedent Finder Assistant</h2>
+    <table>
+      <tr><th style="width:22%">Item</th><th>What it means for us</th></tr>
+      <tr><td><b>Goal</b></td><td>Read a new customer problem description and find, rank and explain related past cases, live peer cases, known bugs and playbooks, then give the agent actionable resolution steps.</td></tr>
+      <tr><td><b>Users</b></td><td>Technical Support Representatives, Escalation Engineers and Support Operations Leads.</td></tr>
+      <tr><td><b>Platform</b></td><td>An interactive web console backed by a multi-source retrieval and reasoning engine over representative support data.</td></tr>
+      <tr><td><b>Core risk</b></td><td>Fragmented knowledge and rigid keyword search make agents miss existing bugs, live outages and proven playbooks.</td></tr>
+      <tr><td><b>Guiding principle</b></td><td>Decision support only. A person reviews everything before it reaches a customer.</td></tr>
+    </table>
+    <div class="footer"><span>Team 14</span><span>4</span></div>
+  </section>
+
+  <!-- 5. Example scenario -->
+  <section class="slide">
+    <div class="kicker">Example from the problem statement</div>
+    <h2>What "good" looks like in a few seconds</h2>
+    <div class="ticket"><b>New ticket CASE-9104 (Severity 2):</b> "Since upgrading our gateway nodes to v4.2 last night, nightly batch syncs stall at 80% with a timeout warning, even though CPU and memory look normal."</div>
+    <p class="small muted" style="margin-bottom:12px;">Signals found: Component <b>Gateway</b> &middot; Version <b>v4.2</b> &middot; Symptom <b>batch sync stalls at 80% / timeout</b> &middot; Resources <b>normal CPU and memory</b> &middot; Change <b>recent upgrade</b></p>
+    <div class="result"><span class="chip t-red">Live case</span><p><b>CASE-9088</b>, opened 2 hours ago: another customer on v4.2 has the same 80% stall. Assigned to agent Priya Nair.</p><span class="score">97%</span></div>
+    <div class="result"><span class="chip t-purple">Bug</span><p><b>BUG-3312</b>, fix in progress: connection pool exhaustion in the v4.2 async batch worker under high latency.</p><span class="score">98%</span></div>
+    <div class="result"><span class="chip t-green">Playbook</span><p><b>PB-109</b>, "Mitigating v4.2 Batch Worker Pool Exhaustion": verified configuration workaround and log checks.</p><span class="score">90%</span></div>
+    <div class="result"><span class="chip t-blue">Past case</span><p><b>CASE-8840</b>, confirmed fix: same symptom resolved with PB-109; batch completed in 4 minutes.</p><span class="score">98%</span></div>
+    <div class="footer"><span>Team 14</span><span>5</span></div>
+  </section>
+
+  <!-- 6. Three stages -->
+  <section class="slide">
+    <div class="kicker">Our solution</div>
+    <h2>A three-stage triage lifecycle</h2>
+    <div class="grid3">
+      <div class="card accent">
+        <div class="num">1</div>
+        <h3>Signal Extraction</h3>
+        <p class="muted" style="margin-bottom:10px;">Turns the customer's free text into structured facts.</p>
+        <ul class="clean small"><li>Product component and version</li><li>Symptoms and error codes</li><li>Resource state and environment</li><li>What changed recently</li></ul>
+      </div>
+      <div class="card a-teal">
+        <div class="num" style="background:var(--teal)">2</div>
+        <h3>Multi-Source Retrieval</h3>
+        <p class="muted" style="margin-bottom:10px;">One search across all four knowledge sources at the same time.</p>
+        <ul class="clean small"><li>Past resolved cases</li><li>Current open cases</li><li>Known product bugs</li><li>Troubleshooting playbooks</li></ul>
+      </div>
+      <div class="card a-green">
+        <div class="num" style="background:var(--green)">3</div>
+        <h3>Synthesis &amp; Guidance</h3>
+        <p class="muted" style="margin-bottom:10px;">Ranks, explains and turns the results into actions.</p>
+        <ul class="clean small"><li>Confidence score per match</li><li>"Why this matched" explanation</li><li>Step-by-step action checklist</li><li>Source citation for every item</li></ul>
+      </div>
+    </div>
+    <p style="margin-top:22px;" class="muted">The agent asks one question in one place, instead of four queries in four tools.</p>
+    <div class="footer"><span>Team 14</span><span>6</span></div>
+  </section>
+
+  <!-- 7. Stage 1 -->
+  <section class="slide">
+    <div class="kicker">Stage 1 &middot; Signal Extraction</div>
+    <h2>Separating the technical facts from the conversation</h2>
+    <div class="grid2">
+      <div>
+        <div class="quote" style="margin-bottom:18px;">"After enabling FIPS-140 kernel mode on Ubuntu 24.04 with Gateway v4.3-beta, webhook TLS handshakes drop with 'ERR_KEM_HYBRID_UNSUPPORTED'."</div>
+        <table>
+          <tr><th>Signal</th><th>Extracted value</th></tr>
+          <tr><td>Component</td><td>Gateway</td></tr>
+          <tr><td>Version</td><td>v4.3-beta</td></tr>
+          <tr><td>Error signature</td><td><span class="mono">ERR_KEM_HYBRID_UNSUPPORTED</span></td></tr>
+          <tr><td>Symptom</td><td>Webhook TLS handshakes dropping</td></tr>
+          <tr><td>Environment</td><td>Ubuntu 24.04, FIPS-140 mode</td></tr>
+        </table>
+      </div>
+      <div class="card accent">
+        <h3>What the agent sees</h3>
+        <ul class="clean" style="margin-top:8px;">
+          <li>Each extracted signal shown next to the raw ticket</li>
+          <li>The exact customer words it came from, with a confidence level</li>
+          <li>Fields to <b>correct or add</b> component, version, environment or resource details</li>
+          <li>Re-run triage instantly after refining</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Team 14</span><span>7</span></div>
+  </section>
+
+  <!-- 8. Stage 2 -->
+  <section class="slide">
+    <div class="kicker">Stage 2 &middot; Multi-Source Retrieval</div>
+    <h2>One unified index over four knowledge sources</h2>
+    <table>
+      <tr><th style="width:20%">Source</th><th style="width:38%">What it answers</th><th>Information kept with each record</th></tr>
+      <tr><td><span class="tag t-blue" style="margin:0">Past cases</span></td><td>Have we solved this before?</td><td>Component, version, symptoms, resolution, and whether the fix was confirmed by the customer</td></tr>
+      <tr><td><span class="tag t-red" style="margin:0">Open cases</span></td><td>Is someone working on this right now?</td><td>Opened time, assigned agent, linked bug and playbook, severity</td></tr>
+      <tr><td><span class="tag t-purple" style="margin:0">Known bugs</span></td><td>Is this a known product defect?</td><td>Root cause, affected versions, status, fix target version</td></tr>
+      <tr><td><span class="tag t-green" style="margin:0">Playbooks</span></td><td>Is there an approved procedure?</td><td>Applicable versions, approval status, exact step-by-step commands</td></tr>
+    </table>
+    <div class="card" style="margin-top:20px;">
+      <p><b>Meaning-based matching:</b> customer phrases are linked to engineering terms, so <i>"stalls at 80% while CPU looks normal"</i> finds <i>"connection pool exhaustion"</i> even though the words differ.</p>
+    </div>
+    <div class="footer"><span>Team 14</span><span>8</span></div>
+  </section>
+
+  <!-- 9. Stage 3 -->
+  <section class="slide">
+    <div class="kicker">Stage 3 &middot; Synthesis &amp; Guidance</div>
+    <h2>Hybrid ranking, with a reason behind every score</h2>
+    <div class="bar">
+      <div style="width:44%; background:#2563eb;">Semantic similarity 44%</div>
+      <div style="width:24%; background:#6d28d9;">Error / entity overlap 24%</div>
+      <div style="width:20%; background:#0f766e;">Version fit 20%</div>
+      <div style="width:12%; background:#15803d;">Fix validity 12%</div>
+    </div>
+    <div class="grid2">
+      <div class="card accent">
+        <h3>Each match card shows</h3>
+        <ul class="clean small" style="margin-top:8px;">
+          <li>Category, ID and confidence score with its breakdown</li>
+          <li><b>Why this matched</b>, in one or two sentences</li>
+          <li><b>Watch-outs</b>: key differences from this ticket</li>
+          <li>Verified fix or workaround steps, ready to copy</li>
+          <li>Link to the original source record</li>
+        </ul>
+      </div>
+      <div class="card a-green">
+        <h3>The briefing also gives</h3>
+        <ul class="clean small" style="margin-top:8px;">
+          <li>An executive summary of the situation</li>
+          <li>A step-by-step action checklist</li>
+          <li>A draft customer reply, marked for agent review</li>
+          <li>Alerts for live incidents and low-confidence cases</li>
+        </ul>
+        <p class="small muted" style="margin-top:8px;">Everything is built only from the retrieved records.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Team 14</span><span>9</span></div>
+  </section>
+
+  <!-- 10. Edge cases -->
+  <section class="slide">
+    <div class="kicker">Problem situations we handle</div>
+    <h2>The five edge cases from the problem statement</h2>
+    <table>
+      <tr><th style="width:26%">Situation</th><th style="width:34%">Risk</th><th>How our assistant handles it</th></tr>
+      <tr><td><b>Symptom vs. root cause</b></td><td>Customer and bug use different words</td><td>Meaning-based matching links symptoms to technical failure modes</td></tr>
+      <tr><td><b>Concurrent incidents</b></td><td>Many agents chase the same new outage</td><td>Searches open cases, raises a live-incident alert, shows the assigned agent</td></tr>
+      <tr><td><b>Version &amp; environment drift</b></td><td>A similar case comes from a different product version</td><td>Ranks matching versions first and clearly labels any version mismatch</td></tr>
+      <tr><td><b>Unverified vs. confirmed fixes</b></td><td>Guesses look like real resolutions</td><td>Confirmed fixes and approved playbooks rank higher; unconfirmed ones carry a warning</td></tr>
+      <tr><td><b>Novel issues</b></td><td>No match exists, so an answer gets invented</td><td>Shows a low-confidence banner, recommends the diagnostic playbook, suggests escalation, asserts no root cause</td></tr>
+    </table>
+    <div class="footer"><span>Team 14</span><span>10</span></div>
+  </section>
+
+  <!-- 11. Acceptance scenarios -->
+  <section class="slide">
+    <div class="kicker">Minimum acceptance criteria</div>
+    <h2>Three end-to-end scenarios demonstrated</h2>
+    <div class="grid3">
+      <div class="card accent">
+        <span class="tag t-blue">Scenario 1</span>
+        <h3>Historical case + playbook</h3>
+        <p class="muted" style="margin-bottom:10px;">Non-technical ticket: <i>"batch syncs stall at 80%"</i></p>
+        <p>Finds bug <b>BUG-3312</b>, playbook <b>PB-109</b> and confirmed case <b>CASE-8840</b>, and extracts the exact resolution steps.</p>
+      </div>
+      <div class="card a-red">
+        <span class="tag t-red">Scenario 2</span>
+        <h3>Active incident detection</h3>
+        <p class="muted" style="margin-bottom:10px;">Same issue reported by a second customer.</p>
+        <p>Alerts the agent to open peer case <b>CASE-9088</b>, names the investigating agent, and shows the linked bug status.</p>
+      </div>
+      <div class="card a-purple">
+        <span class="tag t-purple">Scenario 3</span>
+        <h3>Version and novel-issue guardrail</h3>
+        <p class="muted" style="margin-bottom:10px;">Gateway <b>v4.3-beta</b> with a never-seen error.</p>
+        <p>Labels records from other versions, recommends diagnostic playbook <b>PB-001</b>, and does not invent a fix.</p>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:20px;">Each scenario is a one-click preset in the console, alongside 17 more covering every edge case.</p>
+    <div class="footer"><span>Team 14</span><span>11</span></div>
+  </section>
+
+  <!-- 12. Feedback loop -->
+  <section class="slide">
+    <div class="kicker">TSR feedback &amp; escalation loop</div>
+    <h2>Agents keep the knowledge base improving</h2>
+    <div class="grid4">
+      <div class="card a-green"><h3>Helpful / Confirmed fix</h3><p class="muted">Marks a precedent as useful. Confirmed records gain a small trust boost in future rankings.</p></div>
+      <div class="card a-red"><h3>Link duplicate</h3><p class="muted">Connects the new ticket to a live peer case, so the same outage is worked on once.</p></div>
+      <div class="card a-amber"><h3>Flag a gap</h3><p class="muted">Tells Support Operations that a recurring issue has no bug or playbook yet.</p></div>
+      <div class="card accent"><h3>Add knowledge</h3><p class="muted">A new bug, case or playbook added by the team becomes searchable immediately.</p></div>
+    </div>
+    <div class="card" style="margin-top:22px;">
+      <p>Every action is recorded in an <b>audit log</b> with agent name and time, so leads can see which precedents actually resolve tickets.</p>
+    </div>
+    <div class="footer"><span>Team 14</span><span>12</span></div>
+  </section>
+
+  <!-- 13. Architecture -->
+  <section class="slide">
+    <div class="kicker">Reference architecture</div>
+    <h2>Four modular layers</h2>
+    <div class="flow">
+      <div class="step"><span class="tag t-blue">Layer 1</span><h3>TSR Triage Interface</h3><p>Web console: intake panel, extracted signals, categorized match cards, checklist, draft reply, citations.</p></div>
+      <div class="arrow">&rarr;</div>
+      <div class="step"><span class="tag t-teal">Layer 2</span><h3>Triage Orchestration Service</h3><p>Backend API that runs extraction, searches all sources, applies ranking rules and logs feedback.</p></div>
+      <div class="arrow">&rarr;</div>
+      <div class="step"><span class="tag t-purple">Layer 3</span><h3>Unified Knowledge Layer</h3><p>Index over cases, live queues, bugs and runbooks, filterable by version, component and status.</p></div>
+      <div class="arrow">&rarr;</div>
+      <div class="step"><span class="tag t-green">Layer 4</span><h3>Synthesis &amp; Grounding Engine</h3><p>Writes match reasons and action steps strictly from retrieved records. Optional Gemini summary.</p></div>
+    </div>
+    <div class="grid2" style="margin-top:22px;">
+      <div class="card"><h3>Data flow</h3><p class="small muted">Multi-source ingestion &rarr; customer signal extraction &rarr; parallel retrieval and version filtering &rarr; relevance ranking &rarr; grounded TSR synthesis</p></div>
+      <div class="card"><h3>Grounding check</h3><p class="small muted">If the AI summary mentions any record the search did not return, it is rejected and the rule-based summary is used.</p></div>
+    </div>
+    <div class="footer"><span>Team 14</span><span>13</span></div>
+  </section>
+
+  <!-- 14. Results -->
+  <section class="slide">
+    <div class="kicker">Measured results</div>
+    <h2>Every scenario runs live through the full pipeline</h2>
+    <div class="grid4">
+      <div class="stat"><div class="val">20 / 20</div><div class="lbl">triage scenarios pass</div></div>
+      <div class="stat"><div class="val">100%</div><div class="lbl">expected record in top 3</div></div>
+      <div class="stat"><div class="val">92 / 92</div><div class="lbl">guardrail checks pass</div></div>
+      <div class="stat"><div class="val">~10 ms</div><div class="lbl">per ticket</div></div>
+    </div>
+    <div class="grid2" style="margin-top:22px;">
+      <div class="card"><h3>Coverage matrix</h3><p>Vocabulary-gap tickets, concurrent incidents, version-mismatch cases, unverified fixes and novel issues, each with its own checks.</p></div>
+      <div class="card"><h3>Automated tests</h3><p>14 tests cover the acceptance scenarios, each guardrail, the feedback loop and the AI grounding check.</p></div>
+    </div>
+    <div class="note">These scenarios were part of the build process, so the scores confirm the triage rules behave as designed. Measuring real-world accuracy needs live tickets from a pilot team.</div>
+    <div class="footer"><span>Team 14</span><span>14</span></div>
+  </section>
+
+  <!-- 15. Scope -->
+  <section class="slide">
+    <div class="kicker">Responsible scope</div>
+    <h2>What the assistant does, and deliberately does not do</h2>
+    <div class="grid2">
+      <div class="card a-green">
+        <span class="tag t-green">Does</span>
+        <ul class="clean" style="margin-top:6px;">
+          <li>Supports the agent's decision with ranked, cited evidence</li>
+          <li>Uses existing foundation models with retrieval and structured ranking</li>
+          <li>Works as a triage layer over existing support data</li>
+          <li>Links cases to bugs and flags recurring issues for escalation</li>
+        </ul>
+      </div>
+      <div class="card a-red">
+        <span class="tag t-red">Does not</span>
+        <ul class="clean" style="margin-top:6px;">
+          <li>Send replies to customers without agent approval</li>
+          <li>Train a custom foundation model from scratch</li>
+          <li>Replace the CRM, ticketing or bug-tracking systems</li>
+          <li>Change code or engineering bug statuses</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Team 14</span><span>15</span></div>
+  </section>
+
+  <!-- 16. Impact -->
+  <section class="slide">
+    <div class="kicker">Impact &amp; next steps</div>
+    <h2>Faster, more consistent resolutions</h2>
+    <div class="grid2">
+      <div class="card accent">
+        <h3>For support teams</h3>
+        <ul class="clean small" style="margin-top:8px;">
+          <li>One search replaces four separate tools</li>
+          <li>Live outages are spotted early, with less duplicate work</li>
+          <li>Verified fixes are used first; guesses are clearly marked</li>
+          <li>New agents get the same guidance as experienced ones</li>
+          <li>Knowledge gaps surface automatically for Support Ops</li>
+        </ul>
+      </div>
+      <div class="card a-purple">
+        <h3>Next on Google Cloud</h3>
+        <ul class="clean small" style="margin-top:8px;">
+          <li>Gemini embeddings on Vertex AI for semantic search at scale</li>
+          <li>Connectors to real ticketing and bug-tracking systems</li>
+          <li>Pilot with a support team to measure time saved per ticket</li>
+          <li>API keys held in Secret Manager</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <p class="small"><b>Run the demo:</b> in the <span class="mono">prototype-ui</span> folder run <span class="mono">python -m uvicorn main:app --app-dir backend --port 8000</span>, then open <span class="mono">http://127.0.0.1:8000</span></p>
+    </div>
+    <div class="footer"><span>Team 14</span><span>16</span></div>
+  </section>
+
+  <!-- 17. Thank you -->
+  <section class="slide title-slide">
+    <div class="logo">CP</div>
+    <div class="kicker">Team 14</div>
+    <h1>Thank you</h1>
+    <p style="font-size:24px; margin-top:16px; max-width:980px;">
+      Case Intelligence &amp; Precedent Finder: the right precedent, the live incident and the safe next step, in one place.
+    </p>
+    <div class="pill-row">
+      <span class="pill">Questions</span>
+      <span class="pill">Live demo</span>
+    </div>
+    <div class="footer"><span>Case Intelligence &amp; Precedent Finder</span><span>17</span></div>
+  </section>
+
+</div>
+</div>
+
+<div class="hint">Arrow keys or Space to navigate &middot; F fullscreen &middot; P print to PDF</div>
+<div class="controls">
+  <button id="prev" aria-label="Previous slide">&#9664;</button>
+  <span class="counter" id="counter"></span>
+  <button id="next" aria-label="Next slide">&#9654;</button>
+  <button id="fs" aria-label="Fullscreen">Full screen</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const deck = document.getElementById("deck");
+  let i = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1);
+
+  function show(n) {
+    i = Math.min(Math.max(n, 0), slides.length - 1);
+    slides.forEach((s, k) => s.classList.toggle("active", k === i));
+    document.getElementById("counter").textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById("progress").style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, "", `#${i + 1}`);
+  }
+  function fit() {
+    const scale = Math.min(window.innerWidth / 1300, window.innerHeight / 760);
+    deck.style.transform = `scale(${scale})`;
+  }
+  function toggleFs() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+
+  document.getElementById("prev").onclick = () => show(i - 1);
+  document.getElementById("next").onclick = () => show(i + 1);
+  document.getElementById("fs").onclick = toggleFs;
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key.toLowerCase() === "f") toggleFs();
+    else if (e.key.toLowerCase() === "p") window.print();
+  });
+  window.addEventListener("resize", fit);
+
+  let idleTimer;
+  function wake() {
+    document.body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => document.body.classList.add("idle"), 2500);
+  }
+  document.addEventListener("mousemove", wake);
+  document.addEventListener("keydown", () => document.body.classList.add("idle"));
+
+  fit();
+  show(i);
+  wake();
+</script>
+</body>
+</html>

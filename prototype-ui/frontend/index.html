@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Case Precedent Finder | Support Console</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- White-label settings: edit brand.js to rebrand the whole console -->
+  <script src="brand.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <!-- =================== SIDEBAR =================== -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" data-brand="logo" aria-hidden="true">CP</div>
+        <div class="brand-text">
+          <div class="brand-title" data-brand="productName">Case Precedent Finder</div>
+          <div class="brand-sub">Support Console</div>
+        </div>
+      </div>
+
+      <div class="side-label">Solve a ticket</div>
+      <ol class="wizard-nav" id="wizardNav">
+        <li><button class="wnav" data-step="1"><span class="wnav-num">1</span><span class="wnav-text"><strong>Enter the issue</strong><small>What the customer said</small></span></button></li>
+        <li><button class="wnav" data-step="2"><span class="wnav-num">2</span><span class="wnav-text"><strong>Check understanding</strong><small>Product, version, errors</small></span></button></li>
+        <li><button class="wnav" data-step="3"><span class="wnav-num">3</span><span class="wnav-text"><strong>Review matches</strong><small>Bugs, guides, past fixes</small></span></button></li>
+        <li><button class="wnav" data-step="4"><span class="wnav-num">4</span><span class="wnav-text"><strong>Follow the steps</strong><small>Tick each one off</small></span></button></li>
+        <li><button class="wnav" data-step="5"><span class="wnav-num">5</span><span class="wnav-text"><strong>Approve the reply</strong><small>You check before sending</small></span></button></li>
+      </ol>
+
+      <div class="side-label">Explore</div>
+      <nav class="side-links">
+        <button class="side-link" data-view="how">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          How it works
+        </button>
+        <button class="side-link" data-view="tests">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Test results
+        </button>
+        <button class="side-link" data-view="kb">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Knowledge base
+        </button>
+        <button class="side-link" id="openActivityBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+          Activity log <span class="side-count" id="auditCountBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="side-footer">
+        <span class="status-pill" id="repoHealthPill"><span class="dot"></span><span>Connecting...</span></span>
+        <small data-brand="companyName">Your Company</small>
+      </div>
+    </aside>
+
+    <!-- =================== MAIN =================== -->
+    <main class="main">
+      <!-- ---------- WIZARD ---------- -->
+      <section class="view active" id="view-wizard">
+        <header class="wiz-head">
+          <div>
+            <div class="wiz-kicker" id="wizKicker">Step 1 of 5</div>
+            <h1 class="wiz-title" id="wizTitle">Enter the customer's issue</h1>
+            <p class="wiz-sub" id="wizSub">Paste what the customer wrote, in their own words, or pick a sample ticket.</p>
+          </div>
+          <div class="ticket-chip hidden" id="ticketChip">
+            <span class="ticket-chip-id" id="telTicket">CASE-9104</span>
+            <span class="ticket-chip-meta" id="telMeta">—</span>
+          </div>
+        </header>
+        <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+        <!-- STEP 1: ENTER THE ISSUE -->
+        <div class="step-panel active" data-panel="1">
+          <div class="grid-2">
+            <section class="card">
+              <h2 class="card-title">Customer's message</h2>
+              <div class="form-row">
+                <div class="field">
+                  <label for="ticketIdInput">Ticket ID</label>
+                  <input id="ticketIdInput" type="text" class="input" value="CASE-9104" />
+                </div>
+                <div class="field">
+                  <label for="severitySelect">How urgent?</label>
+                  <select id="severitySelect" class="input">
+                    <option value="Severity 1 (Critical)">Sev 1 · Critical</option>
+                    <option value="Severity 2 (High)" selected>Sev 2 · High</option>
+                    <option value="Severity 3 (Medium)">Sev 3 · Medium</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="problemInput">What is the problem?</label>
+                <textarea id="problemInput" class="input textarea" rows="6" placeholder="Example: Since upgrading to v4.2 last night, nightly batch syncs stall at 80%..."></textarea>
+              </div>
+
+              <details class="more-details">
+                <summary>Know more details? Add them (optional)</summary>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="overrideComponent">Product part</label>
+                    <select id="overrideComponent" class="input">
+                      <option value="">Find it for me</option>
+                      <option value="Gateway">Gateway</option>
+                      <option value="Auth-Service">Auth-Service</option>
+                      <option value="Reporting-Engine">Reporting-Engine</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="overrideVersion">Version</label>
+                    <input id="overrideVersion" type="text" class="input" placeholder="e.g. v4.2" />
+                  </div>
+                  <div class="field">
+                    <label for="overrideResource">System load</label>
+                    <input id="overrideResource" type="text" class="input" placeholder="e.g. CPU normal" />
+                  </div>
+                  <div class="field">
+                    <label for="overrideEnv">Environment</label>
+                    <input id="overrideEnv" type="text" class="input" placeholder="e.g. Ubuntu 24.04" />
+                  </div>
+                </div>
+              </details>
+              <button class="btn btn-ghost btn-sm" id="clearInputBtn">Clear form</button>
+            </section>
+
+            <section class="card">
+              <div class="card-title-row">
+                <h2 class="card-title">Or try a sample ticket</h2>
+                <span class="muted-sm">Click one to fill the form</span>
+              </div>
+              <div class="preset-filter" id="presetFilter"></div>
+              <div id="presetList" class="preset-list"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- STEP 2: CHECK UNDERSTANDING -->
+        <div class="step-panel" data-panel="2">
+          <section class="card summary-card">
+            <div class="card-title-row">
+              <h2 class="card-title">In short</h2>
+              <span class="engine-badge" id="telEngine">Engine</span>
+            </div>
+            <p class="summary-text" id="execSummaryBox">Run an analysis in Step 1 first.</p>
+          </section>
+
+          <div id="alertBanners" class="alerts"></div>
+
+          <section class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">Key details found in the ticket</h2>
+              <button class="btn-link" id="toggleSpansBtn">Show where each detail came from</button>
+            </div>
+            <div class="signals" id="signalsGrid"></div>
+            <div id="signalSpansBox" class="spans hidden"></div>
+          </section>
+          <p class="hint">Something wrong? Go <button class="btn-link" data-goto="1">back to Step 1</button>, add the right details and run it again.</p>
+        </div>
+
+        <!-- STEP 3: REVIEW MATCHES -->
+        <div class="step-panel" data-panel="3">
+          <div class="toolbar">
+            <div class="filters" id="categoryFilterBar">
+              <button class="pill active" data-cat="ALL">All <span class="pill-count" id="countAll">0</span></button>
+              <button class="pill" data-cat="Active Current Case"><i class="dot-c c-live"></i>Happening now <span class="pill-count" id="countActive">0</span></button>
+              <button class="pill" data-cat="Known Bug"><i class="dot-c c-bug"></i>Known bugs <span class="pill-count" id="countBugs">0</span></button>
+              <button class="pill" data-cat="Recommended Playbook"><i class="dot-c c-guide"></i>Fix guides <span class="pill-count" id="countPlaybooks">0</span></button>
+              <button class="pill" data-cat="Past Resolved Case"><i class="dot-c c-past"></i>Solved before <span class="pill-count" id="countPast">0</span></button>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hideOutdatedToggle" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>Hide old / unconfirmed</span>
+            </label>
+          </div>
+          <div id="matchCardsContainer" class="matches"></div>
+        </div>
+
+        <!-- STEP 4: FOLLOW THE STEPS -->
+        <div class="step-panel" data-panel="4">
+          <section class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">Your checklist</h2>
+              <span class="count-pill" id="checklistProgress">0 / 0 done</span>
+            </div>
+            <div class="mini-progress"><div class="mini-progress-fill" id="checklistBar"></div></div>
+            <ol id="actionPlanList" class="plan"></ol>
+          </section>
+          <section class="card escalate-card">
+            <div>
+              <h2 class="card-title">Nothing fits?</h2>
+              <p class="muted">Send it to the engineering team with the details you collected.</p>
+            </div>
+            <button class="btn btn-danger" id="escalateBtn">Escalate to engineering</button>
+          </section>
+        </div>
+
+        <!-- STEP 5: APPROVE THE REPLY -->
+        <div class="step-panel" data-panel="5">
+          <div class="grid-reply">
+            <section class="card">
+              <div class="card-title-row">
+                <h2 class="card-title">Reply to the customer</h2>
+                <span class="tag tag-warn">Draft</span>
+              </div>
+              <p class="note-warn">Read it, change it if needed, then approve. Nothing is sent to the customer automatically.</p>
+              <textarea id="draftReplyBox" class="input textarea draft" rows="12"></textarea>
+              <div class="btn-row">
+                <button class="btn btn-ghost" id="copyDraftBtn">Copy text</button>
+                <button class="btn btn-primary" id="approveDraftBtn">Approve &amp; save</button>
+              </div>
+            </section>
+            <section class="card done-card" id="doneCard">
+              <div class="done-icon" aria-hidden="true">✓</div>
+              <h2 class="card-title">Ticket summary</h2>
+              <ul class="done-list" id="doneList"></ul>
+              <button class="btn btn-primary btn-block" id="newTicketBtn">Start a new ticket</button>
+            </section>
+          </div>
+        </div>
+
+        <!-- Wizard footer: Back / Next -->
+        <footer class="wiz-foot">
+          <button class="btn btn-ghost" id="backBtn">← Back</button>
+          <div class="wiz-foot-info" id="footInfo"></div>
+          <button class="btn btn-primary" id="nextBtn">Next →</button>
+        </footer>
+      </section>
+
+      <!-- ---------- HOW IT WORKS ---------- -->
+      <section class="view" id="view-how">
+        <header class="page-head">
+          <div class="wiz-kicker">How it works</div>
+          <h1 class="wiz-title">From a customer message to a safe answer</h1>
+          <p class="wiz-sub">The customer writes in everyday words. We turn that into clear facts, search every place answers live, check each answer fits the customer's version, and explain what to do, with the source for every line.</p>
+        </header>
+        <div class="flow">
+          <div class="flow-step"><span class="flow-num">1</span><h3>Collect</h3><p>Bring 4 separate stores of knowledge into one place: open tickets, known bugs, fix guides and solved tickets.</p></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-num">2</span><h3>Understand</h3><p>Pick out the product part, version, error codes and recent changes from the message.</p></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-num">3</span><h3>Search &amp; check</h3><p>Match by meaning, not just keywords. Block fixes made for another version.</p></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step accent"><span class="flow-num">4</span><h3>Explain</h3><p>Ranked answers, why each matched, how sure we are, and the next steps.</p></div>
+        </div>
+        <div class="layer-grid">
+          <div class="card layer"><span class="layer-tag">The screen</span><h3>Support console</h3><p>The 5-step wizard, match cards, checklist, reply draft and activity log.</p></div>
+          <div class="card layer"><span class="layer-tag">The coordinator</span><h3>FastAPI service</h3><p>Takes the ticket, asks the other parts, and logs every agent action.</p></div>
+          <div class="card layer"><span class="layer-tag">The knowledge store</span><h3>One index, 4 sources</h3><p>Every record keeps its version, product part, status and approved steps.</p></div>
+          <div class="card layer"><span class="layer-tag">The brain</span><h3>Scoring &amp; safety</h3><p>Matches by meaning, scores results, applies safety checks and never invents a fix.</p></div>
+        </div>
+        <section class="card">
+          <h2 class="card-title">The safety checks that are always on</h2>
+          <div class="guard-grid">
+            <div class="guard g-warn"><strong>Old-version warning</strong><span>Fixes for older versions are flagged, not offered as the answer.</span></div>
+            <div class="guard g-warn"><strong>Risky fix blocked</strong><span>The plan says "DO NOT apply" when an old fix could break things.</span></div>
+            <div class="guard g-live"><strong>Live problem alert</strong><span>Other customers with the same issue right now are shown first.</span></div>
+            <div class="guard g-warn"><strong>Unproven fixes demoted</strong><span>Tickets closed without a real fix are ranked lower and labelled.</span></div>
+            <div class="guard g-info"><strong>No guessing</strong><span>For a brand-new problem it only suggests collecting details and escalating.</span></div>
+            <div class="guard g-ok"><strong>Human approves</strong><span>The customer reply stays a draft until a person approves it.</span></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ---------- TEST RESULTS ---------- -->
+      <section class="view" id="view-tests">
+        <header class="page-head">
+          <div class="wiz-kicker">Test results</div>
+          <h1 class="wiz-title">Tricky situations we tested</h1>
+          <p class="wiz-sub">Each row is a hard real-world case: odd wording, an old fix that would break a newer version, or a brand-new problem. Click <strong>Run</strong> to watch it in the wizard.</p>
+        </header>
+        <div class="kpis">
+          <div class="kpi"><span class="kpi-label">Scenarios</span><strong class="kpi-val" id="kpiTotal">—</strong></div>
+          <div class="kpi"><span class="kpi-label">Sources covered</span><strong class="kpi-val">4 / 4</strong></div>
+          <div class="kpi"><span class="kpi-label">Safety checks</span><strong class="kpi-val">Version · Trust · New issue</strong></div>
+          <div class="kpi"><span class="kpi-label">Measured result</span><strong class="kpi-val" id="kpiPassRate">—</strong></div>
+        </div>
+        <section class="card table-card">
+          <table class="table">
+            <thead>
+              <tr><th>ID</th><th>Situation</th><th>Customer said</th><th>Expected</th><th>Safety check</th><th>Result</th><th></th></tr>
+            </thead>
+            <tbody id="coverageMatrixBody"></tbody>
+          </table>
+        </section>
+      </section>
+
+      <!-- ---------- KNOWLEDGE BASE ---------- -->
+      <section class="view" id="view-kb">
+        <header class="page-head">
+          <div class="wiz-kicker">Knowledge base</div>
+          <h1 class="wiz-title">Everything the assistant can search</h1>
+          <p class="wiz-sub">Open tickets, known bugs, fix guides and solved tickets in one list. Add a record and it is used right away.</p>
+        </header>
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="knowledgeSearchInput" type="search" class="input" placeholder="Search by ID, product part, version or problem..." />
+          </div>
+          <div class="filters" id="kbRepoTabs">
+            <button class="pill active" data-repo="all">All</button>
+            <button class="pill" data-repo="active_cases"><i class="dot-c c-live"></i>Happening now</button>
+            <button class="pill" data-repo="known_bugs"><i class="dot-c c-bug"></i>Known bugs</button>
+            <button class="pill" data-repo="playbooks"><i class="dot-c c-guide"></i>Fix guides</button>
+            <button class="pill" data-repo="past_cases"><i class="dot-c c-past"></i>Solved before</button>
+          </div>
+          <button class="btn btn-primary btn-sm" id="openAddKbModalBtn">+ Add record</button>
+        </div>
+        <div id="knowledgeGrid" class="kb-grid"></div>
+      </section>
+
+      <footer class="app-footer">
+        <span><strong data-brand="companyName">Your Company</strong> · <span data-brand="productName">Case Precedent Finder</span></span>
+        <span data-brand="footerNote"></span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Activity log drawer -->
+  <div class="drawer-backdrop hidden" id="activityDrawer">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="activityTitle">
+      <div class="drawer-head">
+        <div>
+          <div class="wiz-kicker">History</div>
+          <h2 class="card-title" id="activityTitle">What you did</h2>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="closeActivityBtn">Close ✕</button>
+      </div>
+      <p class="muted">Every action (helpful, link, escalate, approve) is saved so the team can audit it.</p>
+      <div id="auditLogList" class="audit-list"></div>
+    </aside>
+  </div>
+
+  <!-- Source modal -->
+  <div id="sourceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="wiz-kicker" id="modalCategory">Source</div>
+          <h3 class="card-title" id="modalTitle">Record</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="closeModalBtn">Close ✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Add record modal -->
+  <div id="addKbModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addKbTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="wiz-kicker">Teach the assistant</div>
+          <h3 class="card-title" id="addKbTitle">Add a support record</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="closeAddKbModalBtn">Close ✕</button>
+      </div>
+      <form id="addKbForm" class="kb-form">
+        <div class="form-row">
+          <div class="field">
+            <label for="kbRepoSelect">Type</label>
+            <select id="kbRepoSelect" class="input">
+              <option value="known_bugs">Known bug</option>
+              <option value="playbooks">Fix guide</option>
+              <option value="active_cases">Open ticket (happening now)</option>
+              <option value="past_cases">Solved ticket</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="kbIdInput">Record ID</label>
+            <input id="kbIdInput" type="text" class="input" placeholder="e.g. BUG-3401" required />
+          </div>
+          <div class="field">
+            <label for="kbComponentInput">Product part</label>
+            <input id="kbComponentInput" type="text" class="input" value="Gateway" required />
+          </div>
+          <div class="field">
+            <label for="kbVersionInput">Version(s)</label>
+            <input id="kbVersionInput" type="text" class="input" value="v4.3-beta" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="kbTitleInput">Title</label>
+          <input id="kbTitleInput" type="text" class="input" placeholder="e.g. Hybrid KEM TLS drop on Ubuntu 24.04 FIPS-140" required />
+        </div>
+        <div class="field">
+          <label for="kbSummaryInput">Cause or summary</label>
+          <textarea id="kbSummaryInput" class="input textarea" rows="3" placeholder="What causes it, or what fixed it..." required></textarea>
+        </div>
+        <div class="field">
+          <label for="kbStepsInput">Fix steps (one per line, optional)</label>
+          <textarea id="kbStepsInput" class="input textarea" rows="3" placeholder="e.g. Set tls.kem_mode=classic in /etc/gateway/tls.yaml"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Save &amp; add to search</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toasts" aria-live="polite"></div>
+
+  <script src="local_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

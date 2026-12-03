@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Technical Architecture | Case Intelligence &amp; Precedent Finder</title>
+<style>
+  :root {
+    --bg: #ffffff; --side: #f6f8fb; --ink: #16202f; --muted: #5a6577; --line: #e2e7ef;
+    --blue: #2563eb; --blue-soft: #eaf0ff; --navy: #1e3a8a;
+    --green: #15803d; --green-soft: #e7f6ec; --red: #b91c1c; --red-soft: #fdecec;
+    --amber: #a16207; --amber-soft: #fdf6dd; --purple: #6d28d9; --purple-soft: #f1ebff;
+    --teal: #0f766e; --teal-soft: #e1f4f1; --code: #f3f5f9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; font-size: 16px; }
+  .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--side); border-right: 1px solid var(--line); padding: 28px 22px; }
+  nav .brand { font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+  nav .sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+  nav a { display: block; color: var(--muted); text-decoration: none; font-size: 14px; padding: 5px 10px; border-radius: 6px; border-left: 3px solid transparent; }
+  nav a:hover { background: #e9eef6; color: var(--ink); }
+  nav a.active { color: var(--blue); border-left-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+  nav .grp { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a94a6; margin: 16px 0 6px 10px; }
+  main { padding: 48px 64px 96px; max-width: 1120px; }
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 10px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+  h1 { font-size: 38px; line-height: 1.15; margin: 8px 0 12px; letter-spacing: -.01em; }
+  h2 { font-size: 26px; margin: 56px 0 14px; padding-top: 12px; letter-spacing: -.005em; }
+  h2 .n { color: var(--blue); margin-right: 8px; }
+  h3 { font-size: 18.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 880px; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", "SFMono-Regular", monospace; font-size: 13.5px; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 18px 20px; border-radius: 10px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; margin: 12px 0 18px; }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  pre .c { color: #8b9bb4; } pre .k { color: #93c5fd; } pre .s { color: #86efac; } pre .v { color: #fcd34d; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 20px; font-size: 14.5px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--side); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 15.5px; }
+  .card p { font-size: 14.5px; color: var(--muted); margin: 0; }
+  .card.b { border-top: 3px solid var(--blue); } .card.g { border-top: 3px solid var(--green); }
+  .card.r { border-top: 3px solid var(--red); } .card.a { border-top: 3px solid var(--amber); }
+  .card.p { border-top: 3px solid var(--purple); } .card.t { border-top: 3px solid var(--teal); }
+  .callout { border-left: 4px solid var(--blue); background: var(--blue-soft); padding: 12px 16px; border-radius: 6px; margin: 14px 0 18px; font-size: 15px; }
+  .callout.warn { border-color: var(--amber); background: var(--amber-soft); }
+  .callout.ok { border-color: var(--green); background: var(--green-soft); }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; letter-spacing: .04em; text-transform: uppercase; }
+  .t-blue { background: var(--blue-soft); color: var(--blue); } .t-green { background: var(--green-soft); color: var(--green); }
+  .t-red { background: var(--red-soft); color: var(--red); } .t-amber { background: var(--amber-soft); color: var(--amber); }
+  .t-purple { background: var(--purple-soft); color: var(--purple); } .t-teal { background: var(--teal-soft); color: var(--teal); }
+  .diagram { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fbfcfe; margin: 14px 0 20px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .formula { font-family: Consolas, monospace; font-size: 15px; background: var(--code); border-radius: 8px; padding: 14px 18px; margin: 10px 0 16px; line-height: 1.8; }
+  .bar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin: 8px 0 14px; color: #fff; font-weight: 700; font-size: 13px; }
+  .bar div { display: flex; align-items: center; justify-content: center; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps li { counter-increment: s; position: relative; padding: 2px 0 12px 44px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .muted { color: var(--muted); }
+  footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+  /* ---- charts (validated categorical slots 1-4; contrast relief via direct labels + table view) ---- */
+  .viz { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+         --muted-mark: #c4cad3; --grid: #e7e7e7; --axis: #c2c2c2; --ink-2: #666666; }
+  .chart-card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 12px; margin: 14px 0 20px; background: #fff; }
+  .chart-card h4 { margin: 0 0 2px; font-size: 16px; }
+  .chart-card .sub { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); margin: 4px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .chart-card svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-card svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+  .viz-tip { position: fixed; pointer-events: none; background: #191919; color: #fff; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.2); opacity: 0; transition: opacity .12s; z-index: 50; max-width: 280px; }
+  .viz-tip b { color: #fff; }
+  details.tv { margin-top: 6px; font-size: 13.5px; }
+  details.tv summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+  details.tv table { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .hit:hover rect.mk, .hit:focus rect.mk { filter: brightness(.9); }
+  .hit:focus { outline: none; }
+  .hit:focus rect.hitbox { stroke: #191919; stroke-width: 1.5; }
+  /* annotated ticket */
+  .ann { background: #fff; border: 1px dashed #9fb3d9; border-radius: 10px; padding: 16px 20px; font-size: 17px; line-height: 2.1; margin: 12px 0 8px; }
+  .ann mark { background: none; padding: 2px 4px; border-radius: 4px; border-bottom: 3px solid; }
+  .ann .m-comp { background: #eaf0ff; border-color: #2563eb; }
+  .ann .m-ver { background: #e1f4f1; border-color: #0f766e; }
+  .ann .m-err { background: #fdecec; border-color: #b91c1c; }
+  .ann .m-sym { background: #f1ebff; border-color: #6d28d9; }
+  .ann .m-env { background: #fdf6dd; border-color: #a16207; }
+  .ann-key { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; margin-bottom: 18px; }
+  .ann-key span { padding: 2px 8px; border-radius: 4px; border-bottom: 3px solid; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } nav { position: static; height: auto; } main { padding: 28px 22px; } .grid2, .grid3, .grid4 { grid-template-columns: 1fr; } }
+  @media print { nav { display: none; } .layout { grid-template-columns: 1fr; } main { max-width: none; } h2 { page-break-after: avoid; } pre, table, .diagram { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav id="toc">
+  <div class="brand">Precedent Finder</div>
+  <div class="sub">Technical architecture &middot; Team 14</div>
+  <div class="grp">Overview</div>
+  <a href="#overview">1. System overview</a>
+  <a href="#architecture">2. Architecture diagram</a>
+  <a href="#lifecycle">3. Request lifecycle</a>
+  <div class="grp">Engine internals</div>
+  <a href="#knowledge">4. Knowledge layer</a>
+  <a href="#extraction">5. Stage 1: Signal extraction</a>
+  <a href="#retrieval">6. Stage 2: Semantic retrieval</a>
+  <a href="#scoring">7. Hybrid scoring model</a>
+  <a href="#guardrails">8. Guardrails &amp; decisions</a>
+  <a href="#synthesis">9. Stage 3: Grounded synthesis</a>
+  <a href="#llm">10. Optional Gemini layer</a>
+  <div class="grp">Platform</div>
+  <a href="#feedback">11. Feedback loop</a>
+  <a href="#api">12. API reference</a>
+  <a href="#frontend">13. Frontend</a>
+  <a href="#evaluation">14. Evaluation &amp; testing</a>
+  <a href="#production">15. Google Cloud deployment</a>
+  <a href="#limits">16. Design decisions &amp; limits</a>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Technical Architecture Document</div>
+  <h1>Case Intelligence &amp; Precedent Finder</h1>
+  <p class="lead">How the triage assistant turns an unstructured customer problem statement into a ranked, version-aware and fully cited briefing across four support knowledge sources. This document follows a request from the browser to the response and explains every stage, formula and safety rule in the engine.</p>
+</header>
+
+<!-- 1 -->
+<h2 id="overview"><span class="n">1.</span>System overview</h2>
+<p>The assistant is a <b>retrieval-and-reasoning service</b>. It never trains a model. It indexes existing support records, scores them against the incoming ticket with a transparent hybrid formula, applies safety rules, and builds the agent's briefing only from the records it retrieved.</p>
+<div class="grid4">
+  <div class="card b"><h4>Backend</h4><p>Python 3, FastAPI, Pydantic v2 schemas, Uvicorn ASGI server.</p></div>
+  <div class="card t"><h4>Engine</h4><p>Pure-Python, deterministic. Regex extraction, concept clusters, cosine similarity, weighted scoring.</p></div>
+  <div class="card p"><h4>AI layer</h4><p>Optional Gemini call (REST, standard library) that rewrites the summary, with output validation.</p></div>
+  <div class="card g"><h4>Frontend</h4><p>Plain HTML/CSS/JavaScript, no build step. Includes an offline copy of the engine.</p></div>
+</div>
+<table>
+  <tr><th style="width:28%">File</th><th>Responsibility</th></tr>
+  <tr><td><code>backend/main.py</code></td><td>Triage Orchestration Service: REST endpoints, request/response models, feedback audit log, 20 preset scenarios, static file serving.</td></tr>
+  <tr><td><code>backend/knowledge_base.py</code></td><td>Unified Knowledge Layer: the four repositories, the frozen seed snapshot, and the feedback confirmation counter.</td></tr>
+  <tr><td><code>backend/triage_engine.py</code></td><td>Signal extraction, scoring, guardrails, grounded synthesis and the optional Gemini layer.</td></tr>
+  <tr><td><code>backend/evaluation.py</code></td><td>Coverage matrix: machine-checkable expectations per scenario and measured metrics.</td></tr>
+  <tr><td><code>backend/test_triage.py</code></td><td>14 automated tests.</td></tr>
+  <tr><td><code>frontend/index.html, app.js, styles.css</code></td><td>TSR Triage Interface.</td></tr>
+  <tr><td><code>frontend/local_engine.js</code></td><td>Browser copy of the engine, used when the API is unreachable.</td></tr>
+  <tr><td><code>frontend/brand.js</code></td><td>White-label settings (name, colours, logo).</td></tr>
+</table>
+
+<!-- 2 -->
+<h2 id="architecture"><span class="n">2.</span>Architecture diagram</h2>
+<p>Four modular layers, matching the reference architecture in the problem statement. Arrows show the path of one triage request. Dashed boxes are optional.</p>
+<div class="diagram">
+<svg viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+  </defs>
+  <!-- Layer 1 -->
+  <rect x="20" y="20" width="960" height="78" rx="10" fill="#eaf0ff" stroke="#2563eb"/>
+  <text x="36" y="44" font-size="12" font-weight="700" fill="#2563eb" letter-spacing="1.5">LAYER 1 &#183; TSR TRIAGE INTERFACE (browser)</text>
+  <text x="36" y="70" font-size="14" fill="#16202f">Intake panel &#183; Signal refinement &#183; Match cards &#183; Action checklist &#183; Draft reply &#183; Feedback &#183; Coverage matrix &#183; Knowledge explorer</text>
+  <text x="36" y="89" font-size="12" fill="#5a6577">app.js  &#8212;  falls back to local_engine.js when the API is offline</text>
+
+  <line x1="300" y1="98" x2="300" y2="136" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="310" y="122" font-size="12" fill="#2563eb">POST /api/triage (JSON)</text>
+  <line x1="700" y1="136" x2="700" y2="100" stroke="#15803d" stroke-width="2" marker-end="url(#ag)"/>
+  <text x="710" y="122" font-size="12" fill="#15803d">TriageBriefing (JSON)</text>
+
+  <!-- Layer 2 -->
+  <rect x="20" y="138" width="960" height="70" rx="10" fill="#e1f4f1" stroke="#0f766e"/>
+  <text x="36" y="162" font-size="12" font-weight="700" fill="#0f766e" letter-spacing="1.5">LAYER 2 &#183; TRIAGE ORCHESTRATION SERVICE (FastAPI, main.py)</text>
+  <text x="36" y="188" font-size="14" fill="#16202f">Validates request (Pydantic) &#183; runs pipeline &#183; feedback audit log &#183; knowledge add/search &#183; live evaluation</text>
+
+  <line x1="500" y1="208" x2="500" y2="236" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- Layer 4 engine -->
+  <rect x="20" y="238" width="960" height="190" rx="10" fill="#f1ebff" stroke="#6d28d9"/>
+  <text x="36" y="262" font-size="12" font-weight="700" fill="#6d28d9" letter-spacing="1.5">LAYER 4 &#183; SYNTHESIS &amp; GROUNDING ENGINE (triage_engine.py)</text>
+  <g font-size="13">
+    <rect x="40" y="278" width="170" height="86" rx="8" fill="#fff" stroke="#c9b6f5"/>
+    <text x="54" y="300" font-weight="700">1. Signal extraction</text>
+    <text x="54" y="320" fill="#5a6577">component, version,</text>
+    <text x="54" y="337" fill="#5a6577">errors, symptoms,</text>
+    <text x="54" y="354" fill="#5a6577">env, recent change</text>
+    <line x1="210" y1="321" x2="232" y2="321" stroke="#6d28d9" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="234" y="278" width="170" height="86" rx="8" fill="#fff" stroke="#c9b6f5"/>
+    <text x="248" y="300" font-weight="700">2. Retrieve &amp; score</text>
+    <text x="248" y="320" fill="#5a6577">all 4 repositories,</text>
+    <text x="248" y="337" fill="#5a6577">4-factor hybrid</text>
+    <text x="248" y="354" fill="#5a6577">confidence score</text>
+    <line x1="404" y1="321" x2="426" y2="321" stroke="#6d28d9" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="428" y="278" width="170" height="86" rx="8" fill="#fff" stroke="#c9b6f5"/>
+    <text x="442" y="300" font-weight="700">3. Guardrails</text>
+    <text x="442" y="320" fill="#5a6577">version caps, trust,</text>
+    <text x="442" y="337" fill="#5a6577">novel detection,</text>
+    <text x="442" y="354" fill="#5a6577">live-peer alert</text>
+    <line x1="598" y1="321" x2="620" y2="321" stroke="#6d28d9" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="622" y="278" width="170" height="86" rx="8" fill="#fff" stroke="#c9b6f5"/>
+    <text x="636" y="300" font-weight="700">4. Grounded synthesis</text>
+    <text x="636" y="320" fill="#5a6577">summary, action plan,</text>
+    <text x="636" y="337" fill="#5a6577">draft reply, reasons,</text>
+    <text x="636" y="354" fill="#5a6577">watch-outs</text>
+    <line x1="792" y1="321" x2="814" y2="321" stroke="#6d28d9" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="816" y="278" width="148" height="86" rx="8" fill="#fff" stroke="#6d28d9" stroke-dasharray="5 4"/>
+    <text x="830" y="300" font-weight="700">5. Gemini (opt.)</text>
+    <text x="830" y="320" fill="#5a6577">rewrite summary;</text>
+    <text x="830" y="337" fill="#5a6577">reject unknown</text>
+    <text x="830" y="354" fill="#5a6577">record IDs</text>
+  </g>
+  <text x="40" y="400" font-size="12.5" fill="#5a6577">Every output sentence is assembled from fields of retrieved records or from extracted signals. Nothing is generated from outside the evidence.</text>
+  <text x="40" y="418" font-size="12.5" fill="#5a6577">HELPFUL_CONFIRMATIONS (TSR feedback) feeds back into step 2 as a capped trust boost.</text>
+
+  <line x1="319" y1="428" x2="319" y2="456" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="330" y="448" font-size="12" fill="#2563eb">reads records</text>
+
+  <!-- Layer 3 -->
+  <rect x="20" y="458" width="960" height="86" rx="10" fill="#fdf6dd" stroke="#a16207"/>
+  <text x="36" y="482" font-size="12" font-weight="700" fill="#a16207" letter-spacing="1.5">LAYER 3 &#183; UNIFIED KNOWLEDGE &amp; CONTEXT LAYER (knowledge_base.py)</text>
+  <g font-size="13">
+    <rect x="40" y="494" width="220" height="38" rx="6" fill="#fff" stroke="#e9d48f"/><text x="54" y="518">past_cases &#183; 6 records</text>
+    <rect x="276" y="494" width="220" height="38" rx="6" fill="#fff" stroke="#e9d48f"/><text x="290" y="518">active_cases &#183; 5 records</text>
+    <rect x="512" y="494" width="220" height="38" rx="6" fill="#fff" stroke="#e9d48f"/><text x="526" y="518">known_bugs &#183; 10 records</text>
+    <rect x="748" y="494" width="216" height="38" rx="6" fill="#fff" stroke="#e9d48f"/><text x="762" y="518">playbooks &#183; 12 records</text>
+  </g>
+</svg>
+</div>
+
+<!-- 3 -->
+<h2 id="lifecycle"><span class="n">3.</span>Request lifecycle</h2>
+<p>What happens between the agent clicking <b>Analyze</b> and the briefing appearing, with the function responsible for each step.</p>
+<div class="diagram">
+<svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Sequence diagram of one triage request">
+  <defs>
+    <marker id="sq" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#2563eb"/></marker>
+    <marker id="sqg" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#15803d"/></marker>
+    <marker id="sqp" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#6d28d9"/></marker>
+  </defs>
+  <!-- actors -->
+  <g font-weight="700" text-anchor="middle">
+    <rect x="30" y="14" width="140" height="40" rx="8" fill="#eaf0ff" stroke="#2563eb"/><text x="100" y="39">Browser (TSR)</text>
+    <rect x="235" y="14" width="140" height="40" rx="8" fill="#e1f4f1" stroke="#0f766e"/><text x="305" y="39">FastAPI service</text>
+    <rect x="440" y="14" width="140" height="40" rx="8" fill="#f1ebff" stroke="#6d28d9"/><text x="510" y="39">Triage engine</text>
+    <rect x="645" y="14" width="140" height="40" rx="8" fill="#fdf6dd" stroke="#a16207"/><text x="715" y="39">Knowledge layer</text>
+    <rect x="850" y="14" width="120" height="40" rx="8" fill="#fff" stroke="#6d28d9" stroke-dasharray="5 4"/><text x="910" y="39">Gemini (opt.)</text>
+  </g>
+  <g stroke="#c2c9d6" stroke-dasharray="4 5">
+    <line x1="100" y1="54" x2="100" y2="490"/><line x1="305" y1="54" x2="305" y2="490"/><line x1="510" y1="54" x2="510" y2="490"/>
+    <line x1="715" y1="54" x2="715" y2="490"/><line x1="910" y1="54" x2="910" y2="490"/>
+  </g>
+  <!-- engine activation bar -->
+  <rect x="502" y="118" width="16" height="300" fill="#e5dcfb" stroke="#6d28d9"/>
+  <!-- messages -->
+  <g stroke="#2563eb" stroke-width="1.8" fill="none">
+    <line x1="100" y1="88" x2="300" y2="88" marker-end="url(#sq)"/>
+    <line x1="305" y1="120" x2="500" y2="120" marker-end="url(#sq)"/>
+    <line x1="518" y1="200" x2="710" y2="200" marker-end="url(#sq)"/>
+  </g>
+  <text x="112" y="80" fill="#2563eb">1  POST /api/triage</text>
+  <text x="317" y="112" fill="#2563eb">2  run_triage_pipeline()</text>
+  <!-- self calls -->
+  <g fill="none" stroke="#6d28d9" stroke-width="1.6">
+    <path d="M518,150 h36 v18 h-34" marker-end="url(#sqp)"/>
+    <path d="M518,258 h36 v18 h-34" marker-end="url(#sqp)"/>
+    <path d="M518,372 h36 v18 h-34" marker-end="url(#sqp)"/>
+  </g>
+  <text x="562" y="164" fill="#6d28d9">3  extract signals</text>
+  <text x="530" y="192" fill="#2563eb">4  scan 4 repositories</text>
+  <line x1="715" y1="232" x2="522" y2="232" stroke="#15803d" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sqg)"/>
+  <text x="560" y="226" fill="#15803d">5  33 records</text>
+  <text x="562" y="272" fill="#6d28d9">6  score, rank, apply guardrails</text>
+  <line x1="518" y1="310" x2="905" y2="310" stroke="#6d28d9" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sqp)"/>
+  <text x="600" y="303" fill="#6d28d9">7  rewrite summary (only if key set)</text>
+  <line x1="910" y1="342" x2="522" y2="342" stroke="#15803d" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sqg)"/>
+  <text x="600" y="336" fill="#15803d">8  text, accepted only if every ID was retrieved</text>
+  <text x="562" y="386" fill="#6d28d9">9  grounded synthesis</text>
+  <line x1="500" y1="418" x2="310" y2="418" stroke="#15803d" stroke-width="1.8" marker-end="url(#sqg)"/>
+  <text x="322" y="410" fill="#15803d">10  TriageBriefing</text>
+  <line x1="305" y1="456" x2="105" y2="456" stroke="#15803d" stroke-width="1.8" marker-end="url(#sqg)"/>
+  <text x="117" y="448" fill="#15803d">11  JSON response (~10 ms)</text>
+  <text x="600" y="470" fill="#5a6577" font-size="12">Solid = always runs &#183; Dashed = data returned or optional call</text>
+</svg>
+</div>
+<ol class="steps">
+  <li><b>Request.</b> The browser sends <code>POST /api/triage</code> with the ticket ID, severity, problem statement and optional overrides (component, version, resource state, environment). Pydantic validates it in <code>TriageRequest</code>.</li>
+  <li><b>Signal extraction.</b> <code>extract_diagnostic_signals()</code> converts free text to an <code>ExtractedSignals</code> object. Each signal keeps the exact customer quote it came from and a confidence value.</li>
+  <li><b>Retrieval and scoring.</b> <code>run_triage_pipeline()</code> loops over all four repositories. <code>_score_candidate()</code> scores every record, drops noise, and returns a <code>PrecedentMatch</code> with a score breakdown.</li>
+  <li><b>Ranking.</b> Matches are sorted by confidence. Ties go to exact version matches, then verified or confirmed records.</li>
+  <li><b>Guardrails.</b> The pipeline decides whether the issue is novel, whether a live peer incident exists and whether version drift is present. If the issue is novel, the diagnostic playbook PB-001 is guaranteed to be in the results.</li>
+  <li><b>Synthesis.</b> <code>_build_grounded_synthesis()</code> writes the executive summary, action plan and draft reply using only the qualifying records.</li>
+  <li><b>Optional LLM.</b> If a Gemini key is configured, <code>_gemini_refine_summary()</code> rewrites the summary. Its output is validated before use.</li>
+  <li><b>Response.</b> A <code>TriageBriefing</code> is returned with matches, flags, plan, draft, and metrics (latency, records scanned, engine mode). Typical latency is about 10 ms without the LLM.</li>
+</ol>
+
+<!-- 4 -->
+<h2 id="knowledge"><span class="n">4.</span>Knowledge layer</h2>
+<p>All four sources share one structure: an <code>id</code>, <code>title</code>, <code>component</code>, version information, a status field and searchable text. That shared shape is what lets one scoring function rank all of them on a single scale.</p>
+<table>
+  <tr><th style="width:15%">Repository</th><th style="width:28%">Version field</th><th style="width:25%">Status / trust field</th><th>Source-specific fields</th></tr>
+  <tr><td><span class="tag t-blue">past_cases</span></td><td><code>version</code></td><td><code>resolution_status</code> (Confirmed Fix, Unverified, ...)</td><td><code>summary</code>, <code>resolution</code>, <code>steps</code></td></tr>
+  <tr><td><span class="tag t-red">active_cases</span></td><td><code>version</code></td><td><code>status</code>, <code>opened_ago</code></td><td><code>assigned_tsr</code>, <code>linked_bug</code>, <code>recommended_playbook</code></td></tr>
+  <tr><td><span class="tag t-purple">known_bugs</span></td><td><code>affected_versions[]</code></td><td><code>status</code> (Fix in Progress, Resolved, Obsolete, ...)</td><td><code>root_cause</code>, <code>fixed_in_version</code>, <code>workaround_playbook</code></td></tr>
+  <tr><td><span class="tag t-green">playbooks</span></td><td><code>applicable_versions[]</code> (or <code>All</code>)</td><td><code>approval_status</code> (Official / Verified, Deprecated, ...)</td><td><code>summary</code>, <code>steps</code> (exact commands)</td></tr>
+</table>
+<ul>
+  <li>Every record carries a <code>source_url</code> (<code>crm://</code>, <code>jira://</code>, <code>kb://</code>), so each match card can cite its origin.</li>
+  <li><code>POST /api/knowledge</code> adds a record at runtime. It is searchable on the very next triage.</li>
+  <li><code>SEED_REPOSITORIES</code> is a frozen deep copy taken at start-up. Evaluation runs against it, so measured results do not change when agents add records.</li>
+</ul>
+
+<!-- 5 -->
+<h2 id="extraction"><span class="n">5.</span>Stage 1: Signal extraction</h2>
+<p>Customers write conversationally. The extractor keeps only the facts that matter for diagnosis, using ordered, explainable rules.</p>
+<div class="ann">
+  "After enabling <mark class="m-env">FIPS-140 kernel mode</mark> on <mark class="m-env">Ubuntu 24.04</mark> with
+  <mark class="m-comp">Gateway</mark> <mark class="m-ver">v4.3-beta</mark>, webhook
+  <mark class="m-sym">TLS handshakes drop</mark> with '<mark class="m-err">ERR_KEM_HYBRID_UNSUPPORTED</mark>'."
+</div>
+<div class="ann-key">
+  <span style="background:#eaf0ff;border-color:#2563eb">Component &rarr; Gateway</span>
+  <span style="background:#e1f4f1;border-color:#0f766e">Version &rarr; v4.3-beta</span>
+  <span style="background:#fdecec;border-color:#b91c1c">Error signature</span>
+  <span style="background:#f1ebff;border-color:#6d28d9">Symptom &rarr; "Webhook TLS handshakes dropping"</span>
+  <span style="background:#fdf6dd;border-color:#a16207">Environment / recent change</span>
+</div>
+<table>
+  <tr><th style="width:18%">Signal</th><th style="width:45%">How it is detected</th><th>Example</th></tr>
+  <tr><td>Component</td><td>Ordered regex rules per product. Specific names (<code>cache-layer</code>, <code>queue-broker</code>) are tried before generic words (<code>report</code>, <code>export</code>), so the most specific product wins.</td><td>"gateway nodes" &rarr; Gateway</td></tr>
+  <tr><td>Version</td><td><code>\bv\d+\.\d+(\.\d+)?(-[a-z0-9]+)?\b</code>. The first version is the customer's; any others go in <code>referenced_versions</code>.</td><td>"on v4.2 ... fix from v4.0" &rarr; v4.2, refs [v4.2, v4.0]</td></tr>
+  <tr><td>Error signature</td><td>Patterns for <code>ERR_*</code>, <code>PKCS11_*</code>, <code>EAI_AGAIN</code>, <code>*Exception</code>, <code>HTTP 4xx/5xx</code>, timeout warnings.</td><td><code>ERR_KEM_HYBRID_UNSUPPORTED</code></td></tr>
+  <tr><td>Symptoms</td><td>Phrase patterns mapped to normalised labels.</td><td>"stall at 80%" &rarr; "Batch sync stalls at 80% completion"</td></tr>
+  <tr><td>Resource state</td><td>Detects statements about CPU and memory.</td><td>"CPU and memory look normal"</td></tr>
+  <tr><td>Recent change</td><td>Upgrade, enablement and "after yesterday's update" patterns.</td><td>"Recent upgrade: upgrading our gateway nodes to v4.2"</td></tr>
+  <tr><td>Environment</td><td>OS, security mode and deployment hints, plus any agent override.</td><td>"Ubuntu 24.04 | FIPS-140 kernel mode"</td></tr>
+</table>
+<div class="callout">Each signal is stored as an <code>ExtractedSignalSpan</code> with <code>label</code>, <code>value</code>, <code>source_quote</code> and <code>confidence</code>. The UI shows the agent which words produced which fact. Agent overrides replace the detected value and are recorded at 100% confidence as "TSR Refined".</div>
+
+<!-- 6 -->
+<h2 id="retrieval"><span class="n">6.</span>Stage 2: Semantic retrieval</h2>
+<p>The core difficulty is the <b>vocabulary gap</b>: customers describe symptoms, engineers describe causes. Two complementary signals handle it.</p>
+<h3>6.1 Concept clusters (symptom-to-root-cause bridge)</h3>
+<p>The engine holds 14 concept clusters. Each pairs the words customers use with the words engineers use for the same failure mode:</p>
+<pre><code><span class="s">"batch_stall_80"</span>: {
+    <span class="s">"customer_terms"</span>:    [<span class="s">"stall"</span>, <span class="s">"80%"</span>, <span class="s">"timeout"</span>, <span class="s">"nightly"</span>, <span class="s">"sync"</span>, <span class="s">"cpu"</span>, <span class="s">"normal"</span>, ...],
+    <span class="s">"engineering_terms"</span>: [<span class="s">"connection pool"</span>, <span class="s">"pool exhaustion"</span>, <span class="s">"async batch worker"</span>,
+                          <span class="s">"thread starvation"</span>, <span class="s">"max_pool_connections"</span>, ...],
+}</code></pre>
+<p>A cluster activates on a text when it matches <b>at least two terms</b> from either list, or one high-precision <b>anchor term</b> (for example <code>err_kem_hybrid_unsupported</code> or <code>eai_again</code>). Concepts are extracted separately from the ticket and from each record. Their overlap is the strongest relevance signal, because a ticket full of customer words and a bug full of engineering words light up the <i>same</i> cluster.</p>
+<div class="diagram">
+<svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" role="img" aria-label="Concept cluster bridging customer words to engineering words">
+  <rect x="20" y="20" width="300" height="260" rx="12" fill="#eaf0ff" stroke="#2563eb"/>
+  <text x="40" y="48" font-weight="700" fill="#2563eb" font-size="12" letter-spacing="1.2">CUSTOMER TICKET &#183; CASE-9104</text>
+  <g>
+    <rect x="40" y="66" width="120" height="30" rx="6" fill="#fff" stroke="#9db8f2"/><text x="100" y="86" text-anchor="middle">"stall"</text>
+    <rect x="180" y="66" width="120" height="30" rx="6" fill="#fff" stroke="#9db8f2"/><text x="240" y="86" text-anchor="middle">"80%"</text>
+    <rect x="40" y="110" width="120" height="30" rx="6" fill="#fff" stroke="#9db8f2"/><text x="100" y="130" text-anchor="middle">"timeout"</text>
+    <rect x="180" y="110" width="120" height="30" rx="6" fill="#fff" stroke="#9db8f2"/><text x="240" y="130" text-anchor="middle">"nightly"</text>
+    <rect x="40" y="154" width="120" height="30" rx="6" fill="#fff" stroke="#9db8f2"/><text x="100" y="174" text-anchor="middle">"sync"</text>
+    <rect x="180" y="154" width="120" height="30" rx="6" fill="#fff" stroke="#9db8f2"/><text x="240" y="174" text-anchor="middle">"CPU normal"</text>
+  </g>
+  <text x="40" y="214" fill="#5a6577" font-size="12.5">Symptoms in plain language.</text>
+  <text x="40" y="232" fill="#5a6577" font-size="12.5">Shares almost no words with the bug.</text>
+
+  <rect x="680" y="20" width="300" height="260" rx="12" fill="#f1ebff" stroke="#6d28d9"/>
+  <text x="700" y="48" font-weight="700" fill="#6d28d9" font-size="12" letter-spacing="1.2">ENGINEERING BUG &#183; BUG-3312</text>
+  <g>
+    <rect x="700" y="66" width="260" height="30" rx="6" fill="#fff" stroke="#c9b6f5"/><text x="830" y="86" text-anchor="middle">"connection pool exhaustion"</text>
+    <rect x="700" y="110" width="260" height="30" rx="6" fill="#fff" stroke="#c9b6f5"/><text x="830" y="130" text-anchor="middle">"async batch worker"</text>
+    <rect x="700" y="154" width="260" height="30" rx="6" fill="#fff" stroke="#c9b6f5"/><text x="830" y="174" text-anchor="middle">"thread starvation"</text>
+  </g>
+  <text x="700" y="214" fill="#5a6577" font-size="12.5">Root cause in internal terms.</text>
+
+  <g stroke="#0f766e" stroke-width="1.6" fill="none">
+    <path d="M300,81 C400,81 420,150 440,150"/><path d="M300,125 C390,125 420,150 440,150"/><path d="M300,169 C390,169 420,150 440,150"/>
+    <path d="M560,150 C590,150 620,81 700,81"/><path d="M560,150 C600,150 640,125 700,125"/><path d="M560,150 C600,150 640,169 700,169"/>
+  </g>
+  <circle cx="500" cy="150" r="68" fill="#e1f4f1" stroke="#0f766e" stroke-width="2"/>
+  <text x="500" y="138" text-anchor="middle" font-weight="700" fill="#0f766e" font-size="12">CONCEPT CLUSTER</text>
+  <text x="500" y="158" text-anchor="middle" font-weight="700">batch_stall_80</text>
+  <text x="500" y="177" text-anchor="middle" fill="#5a6577" font-size="12">both sides activate it</text>
+  <text x="500" y="262" text-anchor="middle" fill="#0f766e" font-size="13">Shared concept adds +42 to the semantic score per cluster</text>
+</svg>
+</div>
+<h3>6.2 Lexical cosine similarity</h3>
+<p>The second signal is bag-of-words cosine similarity between the enriched query and the record's text blob (title, description, root cause, summary, resolution, symptoms, steps), after removing stop-words:</p>
+<div class="formula">cosine(q, r) = &Sigma; q<sub>t</sub>&middot;r<sub>t</sub> / ( &#8214;q&#8214; &middot; &#8214;r&#8214; )</div>
+<p>The query is the problem statement enriched with the extracted component, version, symptoms, error signatures and environment, so the normalised signals also contribute to matching.</p>
+<div class="callout">All four repositories are scored in a single pass with the same function. The agent never chooses where to look, and every source is ranked on the same 0 to 100 confidence scale.</div>
+
+<!-- 7 -->
+<h2 id="scoring"><span class="n">7.</span>Hybrid scoring model</h2>
+<p>Each candidate record receives four sub-scores (0 to 100). They are combined with fixed weights and every sub-score is returned to the UI, so each confidence number can be explained.</p>
+<div class="bar">
+  <div style="width:44%;background:#2563eb">Semantic 0.44</div>
+  <div style="width:24%;background:#6d28d9">Entity / error 0.24</div>
+  <div style="width:20%;background:#0f766e">Version 0.20</div>
+  <div style="width:12%;background:#15803d">Validity 0.12</div>
+</div>
+<div class="formula">
+semantic  = min(100, round(cosine &times; 145 + concept_overlap &times; 42))<br>
+raw       = 0.44&middot;semantic + 0.24&middot;entity + 0.20&middot;version + 0.12&middot;validity<br>
+confidence = clamp(raw after caps, 5, 98)
+</div>
+<div class="grid2">
+  <div>
+    <h3>Entity / error overlap</h3>
+    <table>
+      <tr><th>Rule</th><th>Points</th></tr>
+      <tr><td>Same component as the ticket</td><td>+55</td></tr>
+      <tr><td>Record applies to all components</td><td>+35</td></tr>
+      <tr><td>Different component</td><td>&minus;20</td></tr>
+      <tr><td>Each exact error signature found in the record</td><td>+40</td></tr>
+      <tr><td>Each shared critical token (80%, 401, csv, batch ...)</td><td>+20</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>Version alignment</h3>
+    <table>
+      <tr><th>Comparison</th><th>Label</th><th>Score</th></tr>
+      <tr><td>Exact string match</td><td>Exact Match</td><td>100</td></tr>
+      <tr><td>Same major.minor</td><td>Compatible</td><td>85</td></tr>
+      <tr><td>Record for all versions</td><td>General</td><td>80</td></tr>
+      <tr><td>Customer version unknown</td><td>Compatible (unknown)</td><td>60</td></tr>
+      <tr><td>Record only for newer versions</td><td>Mismatch (newer)</td><td>30</td></tr>
+      <tr><td>Record only for older versions</td><td>Mismatch (older)</td><td>20</td></tr>
+    </table>
+    <p class="muted" style="font-size:14px;">Every version a record covers is compared, not just the first.</p>
+  </div>
+</div>
+<h3>Resolution validity (trust)</h3>
+<table>
+  <tr><th style="width:22%">Source</th><th>Status &rarr; validity score</th></tr>
+  <tr><td>Open case</td><td>Live peer incident 88</td></tr>
+  <tr><td>Known bug</td><td>Fix in progress / verified workaround 92 &middot; Resolved 72 &middot; Other 60 &middot; Closed or obsolete 30</td></tr>
+  <tr><td>Playbook</td><td>Official / Verified 98 &middot; General 88 &middot; Other 65 &middot; Legacy-only 45 &middot; Deprecated 25</td></tr>
+  <tr><td>Past case</td><td>Confirmed fix 94 &middot; Confirmed on another version 45 &middot; Unverified / no customer response 22</td></tr>
+</table>
+<h3>Caps and noise filters</h3>
+<table>
+  <tr><th style="width:42%">Rule</th><th>Purpose</th></tr>
+  <tr><td>Version mismatch &rarr; confidence capped at 66</td><td>A highly similar record for the wrong version can never outrank a correct-version match.</td></tr>
+  <tr><td>Unverified &rarr; raw &times; 0.72, capped at 54</td><td>A guess can never look as strong as a confirmed fix.</td></tr>
+  <tr><td>Different component and no shared concept &rarr; dropped</td><td>Prevents cross-product noise.</td></tr>
+  <tr><td>No concept, cosine &lt; 0.14 and entity &lt; 70 &rarr; dropped</td><td>Removes loosely related records.</td></tr>
+  <tr><td>Confidence &lt; 32 (same version) or semantic &lt; 22 with entity &lt; 45 &rarr; dropped</td><td>Keeps the result list short and scannable.</td></tr>
+  <tr><td>PB-001 (general diagnostics) is exempt from filters, semantic floor 58</td><td>The diagnostic playbook is always available as a safe fallback.</td></tr>
+</table>
+
+<h3>Version alignment at a glance</h3>
+<div class="diagram">
+<svg viewBox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Version alignment scores for a customer on v4.2">
+  <line x1="80" y1="100" x2="920" y2="100" stroke="#c2c2c2" stroke-width="2"/>
+  <g text-anchor="middle">
+    <line x1="180" y1="92" x2="180" y2="108" stroke="#c2c2c2" stroke-width="2"/><text x="180" y="128" fill="#5a6577">v3.9</text>
+    <line x1="360" y1="92" x2="360" y2="108" stroke="#c2c2c2" stroke-width="2"/><text x="360" y="128" fill="#5a6577">v4.0</text>
+    <line x1="540" y1="92" x2="540" y2="108" stroke="#c2c2c2" stroke-width="2"/><text x="540" y="128" fill="#5a6577">v4.1</text>
+    <line x1="720" y1="92" x2="720" y2="108" stroke="#c2c2c2" stroke-width="2"/><text x="720" y="128" fill="#5a6577">v4.2</text>
+    <line x1="880" y1="92" x2="880" y2="108" stroke="#c2c2c2" stroke-width="2"/><text x="880" y="128" fill="#5a6577">v4.3</text>
+  </g>
+  <rect x="80" y="40" width="590" height="34" rx="6" fill="#fdecec"/>
+  <text x="375" y="62" text-anchor="middle" fill="#b91c1c" font-weight="700">Older than customer &#8594; Mismatch (older) &#183; score 20 &#183; capped at 66</text>
+  <rect x="680" y="40" width="80" height="34" rx="6" fill="#e7f6ec"/>
+  <text x="720" y="62" text-anchor="middle" fill="#15803d" font-weight="700">100 / 85</text>
+  <rect x="770" y="40" width="150" height="34" rx="6" fill="#fdf6dd"/>
+  <text x="845" y="62" text-anchor="middle" fill="#a16207" font-weight="700">Newer &#183; 30</text>
+  <circle cx="720" cy="100" r="9" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+  <text x="720" y="160" text-anchor="middle" font-weight="700" fill="#2563eb">Customer on v4.2</text>
+  <text x="720" y="178" text-anchor="middle" fill="#5a6577" font-size="12">exact v4.2 = 100 &#183; any v4.2.x = 85</text>
+  <text x="80" y="178" fill="#5a6577" font-size="12">Records for "All" versions score 80 &#183; unknown customer version scores 60 and asks the TSR to confirm</text>
+</svg>
+</div>
+
+<h3>Worked example: every match for ticket CASE-9104</h3>
+<p>Real output of the engine for the example ticket ("batch syncs stall at 80% after upgrading to v4.2"). Of the 15 records returned, only 4 qualify to drive alerts and the action plan. The rest are shown to the agent as context, each with its reason.</p>
+<div class="chart-card viz">
+  <h4>Confidence score per returned record</h4>
+  <div class="sub">CASE-9104 &#183; 15 of 33 records returned &#183; reference lines show the safety caps</div>
+  <div class="legend">
+    <span><i style="background:var(--series-1)"></i>Used for alerts and the action plan</span>
+    <span><i style="background:var(--muted-mark)"></i>Shown as context only (version mismatch, below threshold, unverified, or fallback)</span>
+  </div>
+  <svg id="chartRanked" role="img" aria-label="Ranked confidence scores for CASE-9104"></svg>
+  <details class="tv"><summary>Show as table</summary><div id="tableRanked"></div></details>
+</div>
+
+<div class="chart-card viz">
+  <h4>How each score is built</h4>
+  <div class="sub">Weighted contribution of the four factors (points out of 100). The marker shows the final score after safety caps.</div>
+  <div class="legend">
+    <span><i style="background:var(--series-1)"></i>Semantic &#215; 0.44</span>
+    <span><i style="background:var(--series-2)"></i>Entity / error &#215; 0.24</span>
+    <span><i style="background:var(--series-3)"></i>Version &#215; 0.20</span>
+    <span><i style="background:var(--series-4)"></i>Validity &#215; 0.12</span>
+    <span><i style="background:#191919;width:3px;border-radius:0"></i>Final score</span>
+  </div>
+  <svg id="chartStack" role="img" aria-label="Score composition for six records"></svg>
+  <details class="tv"><summary>Show as table</summary><div id="tableStack"></div></details>
+</div>
+
+<!-- 8 -->
+<h2 id="guardrails"><span class="n">8.</span>Guardrails and decision logic</h2>
+<p>After scoring, the pipeline sets three flags that drive the UI banners and the synthesis path.</p>
+<div class="grid3">
+  <div class="card r"><h4>Live peer incident</h4><p>An <b>open case</b> on the same component with confidence &ge; 65. The UI shows an alert with the assigned agent and offers "Link duplicate".</p></div>
+  <div class="card a"><h4>Version drift</h4><p>Any same-component match labelled <b>Version Mismatch</b>. Watch-outs say whether the record is older or newer and quote the record's own warning text.</p></div>
+  <div class="card p"><h4>Novel / low confidence</h4><p>No match scores &ge; 72 with a compatible version and an active status. The diagnostic playbook PB-001 is then guaranteed to appear.</p></div>
+</div>
+<h3>Decision flow</h3>
+<div class="diagram">
+<svg viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Guardrail decision flowchart">
+  <defs><marker id="fa" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#475569"/></marker></defs>
+  <g text-anchor="middle">
+    <rect x="390" y="12" width="220" height="40" rx="20" fill="#16202f"/><text x="500" y="37" fill="#fff" font-weight="700">All matches scored &amp; ranked</text>
+    <polygon points="500,78 680,128 500,178 320,128" fill="#f1ebff" stroke="#6d28d9"/>
+    <text x="500" y="122" font-weight="700">Any match &#8805; 72, compatible</text><text x="500" y="140" font-weight="700">version, active status?</text>
+    <polygon points="200,210 350,256 200,302 50,256" fill="#fdf6dd" stroke="#a16207"/>
+    <text x="200" y="250" font-weight="700">Customer cites an older</text><text x="200" y="268" font-weight="700">version with a match &#8805; 45?</text>
+    <rect x="70" y="350" width="260" height="90" rx="10" fill="#fdecec" stroke="#b91c1c"/>
+    <text x="200" y="378" font-weight="700" fill="#b91c1c">NOVEL PATH</text>
+    <text x="200" y="398">No root cause asserted</text><text x="200" y="416">PB-001 diagnostics + escalation</text>
+    <rect x="600" y="214" width="300" height="84" rx="10" fill="#e7f6ec" stroke="#15803d"/>
+    <text x="750" y="242" font-weight="700" fill="#15803d">MATCHED PATH</text>
+    <text x="750" y="262">Run the "usable" gate on each record</text><text x="750" y="280">(threshold, version, status, trust, component)</text>
+    <rect x="520" y="350" width="200" height="90" rx="10" fill="#fff" stroke="#15803d"/>
+    <text x="620" y="380" font-weight="700">Passes gate</text><text x="620" y="400">Steps enter the plan,</text><text x="620" y="418">summary and draft</text>
+    <rect x="740" y="350" width="220" height="90" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="850" y="380" font-weight="700">Fails gate</text><text x="850" y="400">Card only, with watch-out;</text><text x="850" y="418">listed under "REJECT steps"</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" fill="none">
+    <line x1="500" y1="52" x2="500" y2="76" marker-end="url(#fa)"/>
+    <path d="M680,128 H750 V212" marker-end="url(#fa)"/>
+    <path d="M320,128 H200 V208" marker-end="url(#fa)"/>
+    <line x1="200" y1="302" x2="200" y2="348" marker-end="url(#fa)"/>
+    <path d="M350,256 H598" marker-end="url(#fa)"/>
+    <path d="M700,298 V320 H620 V348" marker-end="url(#fa)"/>
+    <path d="M800,298 V320 H850 V348" marker-end="url(#fa)"/>
+  </g>
+  <g font-weight="700" font-size="12.5">
+    <text x="700" y="120" fill="#15803d">YES</text><text x="270" y="120" fill="#b91c1c">NO</text>
+    <text x="210" y="330" fill="#b91c1c">NO</text><text x="440" y="248" fill="#15803d">YES (version question)</text>
+  </g>
+  <rect x="770" y="12" width="210" height="62" rx="10" fill="#fff" stroke="#b91c1c"/>
+  <text x="875" y="36" text-anchor="middle" font-weight="700" fill="#b91c1c">In parallel</text>
+  <text x="875" y="56" text-anchor="middle" font-size="12.5">Open case, same component,</text>
+  <text x="875" y="70" text-anchor="middle" font-size="12.5">&#8805; 65 &#8594; live peer alert</text>
+</svg>
+</div>
+<h3>When a match may be used as a recommendation</h3>
+<p>Appearing in the results is not enough. A record can feed the summary, plan or draft only if it passes every check:</p>
+<pre><code><span class="k">def</span> usable(m, category, min_conf):
+    <span class="k">return</span> (m.category == category
+            <span class="k">and</span> m.record_id != <span class="s">"PB-001"</span>
+            <span class="k">and</span> m.confidence_score &gt;= min_conf                 <span class="c"># bug 65, playbook 60, past case 65</span>
+            <span class="k">and</span> m.version_compatibility != <span class="s">"Version Mismatch / Outdated"</span>
+            <span class="k">and not</span> is_retired(m.raw_record)                   <span class="c"># obsolete / deprecated</span>
+            <span class="k">and</span> m.confidence_breakdown.resolution_validity &gt;= <span class="v">50</span>
+            <span class="k">and</span> <span class="s">"Unverified"</span> <span class="k">not in</span> m.verification_badge
+            <span class="k">and</span> same_component(m, signals))</code></pre>
+<div class="callout warn">Records that fail these checks are still <b>shown</b> as cards with watch-outs, so the agent sees what exists and why it does not apply. Their steps are never added to the action plan.</div>
+<h3>Version-question override</h3>
+<p>If the customer mentions a version older than their own (for example "should we apply the fix from v4.0?") and a matching same-component record for that older version exists, the case is <b>not</b> treated as novel. The system has a concrete answer: explain that the referenced guidance does not apply, and point to the correct-version path.</p>
+
+<!-- 9 -->
+<h2 id="synthesis"><span class="n">9.</span>Stage 3: Grounded synthesis</h2>
+<p>The briefing text is assembled from record fields and extracted signals. No sentence states a cause, command or version that is not present in a retrieved record.</p>
+<table>
+  <tr><th style="width:18%">Output</th><th>How it is built</th></tr>
+  <tr><td>Why this matched</td><td>Per category: live case &rarr; age, assigned agent, component, version and shared symptoms. Bug &rarr; customer symptoms mapped to the record's <code>root_cause</code>. Playbook &rarr; approval status, versions and summary. Past case &rarr; version and summary.</td></tr>
+  <tr><td>Watch-outs</td><td>Version direction note, retired-status note, unverified note, and the record's own warning sentence (found by searching its text for DO NOT, OBSOLETE, WARNING, INSECURE, REMOVED).</td></tr>
+  <tr><td>Executive summary</td><td>Ordered statements: version not stated, version drift list, live peer incident, matching bug, verified playbook or confirmed past case. Each references record IDs.</td></tr>
+  <tr><td>Action plan</td><td>Confirm version if unknown, reject non-applicable records, link the peer case, then the <b>verbatim steps</b> of the top usable playbook (or confirmed past case), then attach the bug for tracking.</td></tr>
+  <tr><td>Draft reply</td><td>Marked <code>[DRAFT - REQUIRES TSR REVIEW]</code>. Uses only the matching bug ID and the first verified step. Asks for the version when unknown. Never sent automatically.</td></tr>
+</table>
+<h3>Novel-issue path</h3>
+<p>When the novel flag is set, the summary states that no verified match exists and that no root cause is asserted. The plan contains only PB-001's steps word for word, an optional "for context only" list of the closest records, and an escalation with a knowledge-gap flag. The draft asks the customer for diagnostics and makes no configuration suggestion.</p>
+
+<!-- 10 -->
+<h2 id="llm"><span class="n">10.</span>Optional Gemini layer</h2>
+<p>Uses an existing foundation model; nothing is trained. The deterministic engine is complete on its own. Gemini only improves the wording of the executive summary.</p>
+<div class="grid2">
+  <div>
+    <h3>How it is called</h3>
+    <ul>
+      <li>Enabled when <code>GEMINI_API_KEY</code> is set. Model from <code>GEMINI_MODEL</code> (default <code>gemini-2.5-flash</code>).</li>
+      <li>REST call to the <code>generateContent</code> endpoint using Python's standard library. No extra package needed.</li>
+      <li>Temperature 0.1, maximum 400 output tokens, 12-second timeout.</li>
+      <li>The prompt contains only the extracted signals, the top 10 retrieved records (ID, title, score, status, watch-outs, reason) and the deterministic summary.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>How its output is checked</h3>
+    <ul>
+      <li>The prompt rules: use only the evidence, cite IDs exactly, keep all warnings, never invent causes, commands, versions or IDs.</li>
+      <li>After the call, every <code>CASE-</code>, <code>BUG-</code> or <code>PB-</code> ID in the answer must be in the retrieved set. If any is not, the answer is <b>rejected</b>.</li>
+      <li>On any failure (network, empty, rejected) the deterministic summary is kept.</li>
+      <li>The response's <code>engine_mode</code> states exactly which path ran and why.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 11 -->
+<h2 id="feedback"><span class="n">11.</span>Feedback and escalation loop</h2>
+<p><code>POST /api/feedback</code> records an action against a ticket and a record. Each entry gets an ID and a UTC timestamp in the audit log.</p>
+<div class="diagram">
+<svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Feedback loop">
+  <defs><marker id="fb" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#2563eb"/></marker></defs>
+  <g text-anchor="middle">
+    <rect x="40" y="110" width="190" height="80" rx="12" fill="#eaf0ff" stroke="#2563eb"/>
+    <text x="135" y="142" font-weight="700">1. Triage briefing</text><text x="135" y="162" fill="#5a6577">ranked, cited matches</text>
+    <rect x="290" y="20" width="190" height="80" rx="12" fill="#fff" stroke="#2563eb"/>
+    <text x="385" y="52" font-weight="700">2. Agent reviews</text><text x="385" y="72" fill="#5a6577">applies verified steps</text>
+    <rect x="530" y="20" width="200" height="80" rx="12" fill="#fff" stroke="#2563eb"/>
+    <text x="630" y="48" font-weight="700">3. Feedback action</text><text x="630" y="68" fill="#5a6577">helpful &#183; link duplicate</text><text x="630" y="86" fill="#5a6577">flag gap &#183; add record</text>
+    <rect x="770" y="110" width="200" height="80" rx="12" fill="#e7f6ec" stroke="#15803d"/>
+    <text x="870" y="142" font-weight="700">4. Audit log</text><text x="870" y="162" fill="#5a6577">confirmation counter</text>
+    <rect x="400" y="200" width="250" height="80" rx="12" fill="#fdf6dd" stroke="#a16207"/>
+    <text x="525" y="230" font-weight="700">5. Better next ranking</text><text x="525" y="250" fill="#5a6577">+2 trust per confirmation (max +6)</text><text x="525" y="268" fill="#5a6577">new records searchable at once</text>
+  </g>
+  <g stroke="#2563eb" stroke-width="1.8" fill="none">
+    <path d="M200,110 C220,70 250,60 288,60" marker-end="url(#fb)"/>
+    <line x1="480" y1="60" x2="528" y2="60" marker-end="url(#fb)"/>
+    <path d="M730,60 C800,60 860,80 868,108" marker-end="url(#fb)"/>
+    <path d="M840,190 C800,240 720,240 652,240" marker-end="url(#fb)"/>
+    <path d="M400,240 C300,240 180,230 150,192" marker-end="url(#fb)"/>
+  </g>
+</svg>
+</div>
+<table>
+  <tr><th style="width:24%">Action</th><th>Effect</th></tr>
+  <tr><td><code>helpful</code></td><td>Increments <code>HELPFUL_CONFIRMATIONS[record_id]</code>. On later triages the record gains +2 validity per confirmation, up to +6, and its badge shows "TSR-confirmed xN". Unverified and retired records never receive the boost.</td></tr>
+  <tr><td><code>link_duplicate</code></td><td>Logs the new ticket as a duplicate of a live peer case.</td></tr>
+  <tr><td><code>flag_gap</code></td><td>Signals Support Operations that a recurring issue lacks a bug or playbook.</td></tr>
+  <tr><td><code>escalate_engineering</code>, <code>not_relevant</code>, <code>approved_reply</code>, <code>added_knowledge</code></td><td>Recorded in the audit trail for review by leads.</td></tr>
+</table>
+
+<!-- 12 -->
+<h2 id="api"><span class="n">12.</span>API reference</h2>
+<table>
+  <tr><th style="width:9%">Method</th><th style="width:26%">Path</th><th>Purpose</th></tr>
+  <tr><td>POST</td><td><code>/api/triage</code></td><td>Run the full pipeline and return a <code>TriageBriefing</code>.</td></tr>
+  <tr><td>GET / POST</td><td><code>/api/feedback</code></td><td>Read the audit log / record an action.</td></tr>
+  <tr><td>GET / POST</td><td><code>/api/knowledge</code></td><td>Browse or search repositories (<code>?category=&amp;query=</code>) / add a record.</td></tr>
+  <tr><td>GET</td><td><code>/api/evaluation</code></td><td>Run every scenario and return metrics plus matrix rows.</td></tr>
+  <tr><td>GET</td><td><code>/api/coverage-matrix</code></td><td>Matrix rows only.</td></tr>
+  <tr><td>GET</td><td><code>/api/presets</code></td><td>The 20 demo scenarios.</td></tr>
+  <tr><td>GET</td><td><code>/api/health</code></td><td>Status and record counts per repository.</td></tr>
+</table>
+<div class="grid2">
+<div>
+<h3>Request</h3>
+<pre><code>POST /api/triage
+{
+  <span class="s">"ticket_id"</span>: <span class="s">"CASE-9104"</span>,
+  <span class="s">"severity"</span>: <span class="s">"Severity 2 (High)"</span>,
+  <span class="s">"problem_statement"</span>: <span class="s">"Since upgrading our gateway
+     nodes to v4.2 last night, nightly batch syncs
+     stall at 80% with a timeout warning..."</span>,
+  <span class="s">"override_version"</span>: <span class="k">null</span>,
+  <span class="s">"use_llm"</span>: <span class="k">null</span>   <span class="c">// auto: on if key set</span>
+}</code></pre>
+</div>
+<div>
+<h3>Response (abridged)</h3>
+<pre><code>{
+  <span class="s">"signals"</span>: { <span class="s">"component"</span>: <span class="s">"Gateway"</span>, <span class="s">"version"</span>: <span class="s">"v4.2"</span>, ... },
+  <span class="s">"is_novel_or_low_confidence"</span>: <span class="k">false</span>,
+  <span class="s">"has_active_peer_incident"</span>: <span class="k">true</span>,
+  <span class="s">"matches"</span>: [{
+    <span class="s">"record_id"</span>: <span class="s">"BUG-3312"</span>, <span class="s">"category"</span>: <span class="s">"Known Bug"</span>,
+    <span class="s">"confidence_score"</span>: <span class="v">98</span>,
+    <span class="s">"confidence_breakdown"</span>: {...},
+    <span class="s">"version_compatibility"</span>: <span class="s">"Exact Match"</span>,
+    <span class="s">"why_it_matched"</span>: <span class="s">"..."</span>, <span class="s">"watch_outs"</span>: <span class="k">null</span>,
+    <span class="s">"extracted_steps"</span>: [...], <span class="s">"source_url"</span>: <span class="s">"jira://..."</span>
+  }, ...],
+  <span class="s">"recommended_action_plan"</span>: [...],
+  <span class="s">"draft_customer_response"</span>: <span class="s">"[DRAFT - REQUIRES TSR REVIEW] ..."</span>,
+  <span class="s">"metrics"</span>: { <span class="s">"latency_ms"</span>: <span class="v">9</span>, <span class="s">"records_scanned"</span>: <span class="v">33</span>, ... }
+}</code></pre>
+</div>
+</div>
+
+<!-- 13 -->
+<h2 id="frontend"><span class="n">13.</span>Frontend</h2>
+<div class="grid3">
+  <div class="card b"><h4>Triage workspace</h4><p>Five-step flow: intake, extracted signals, categorized match cards with filters, action checklist with progress, editable draft reply.</p></div>
+  <div class="card t"><h4>Supporting views</h4><p>How it works, test results (live coverage matrix), knowledge base explorer with search and add-record form.</p></div>
+  <div class="card g"><h4>Resilience</h4><p><code>fetchJsonWithFallback()</code> calls the API first. If it is unreachable, the same request runs in <code>local_engine.js</code>, so a demo never fails.</p></div>
+</div>
+<p style="margin-top:14px;">All dynamic text is HTML-escaped before rendering. Checklist progress and offline feedback are kept in <code>localStorage</code>. <code>brand.js</code> controls product name, logo and accent colour. The rest of the palette is derived from the accent colour in CSS.</p>
+
+<!-- 14 -->
+<h2 id="evaluation"><span class="n">14.</span>Evaluation and testing</h2>
+<p><code>evaluation.py</code> defines machine-checkable expectations for each of the 20 scenarios and runs them through the real pipeline against the frozen seed data, with the LLM off.</p>
+<table>
+  <tr><th style="width:26%">Check type</th><th>Meaning</th></tr>
+  <tr><td><code>surface</code></td><td>Expected record ranks in the top 3 of its category (hit@3).</td></tr>
+  <tr><td><code>absent</code></td><td>Record must not be returned (no false match).</td></tr>
+  <tr><td><code>flag_version</code></td><td>Record must carry the version-mismatch label.</td></tr>
+  <tr><td><code>flag_unverified</code></td><td>Record must carry the UNVERIFIED warning.</td></tr>
+  <tr><td><code>never_plan</code></td><td>Record's steps must not appear in the action plan.</td></tr>
+  <tr><td><code>plan_only_pb001</code></td><td>For novel issues, only PB-001 steps may appear.</td></tr>
+  <tr><td><code>novel</code>, <code>peer</code></td><td>Guardrail flags must match the expected values.</td></tr>
+</table>
+<div class="grid4">
+  <div class="card b"><h4>20 / 20</h4><p>scenarios pass</p></div>
+  <div class="card g"><h4>100%</h4><p>hit@3 on expected records</p></div>
+  <div class="card p"><h4>92 / 92</h4><p>guardrail checks pass</p></div>
+  <div class="card t"><h4>14 tests</h4><p>acceptance, guardrails, feedback, LLM grounding</p></div>
+</div>
+<div class="chart-card viz">
+  <h4>Guardrail and retrieval checks passed, by scenario group</h4>
+  <div class="sub">20 scenarios &#183; 92 checks &#183; every bar is fully passed (label shows passed / total)</div>
+  <svg id="chartEval" role="img" aria-label="Checks passed by scenario group"></svg>
+  <details class="tv"><summary>Show as table</summary><div id="tableEval"></div></details>
+</div>
+<p style="margin-top:14px;">The test suite includes an <b>offline LLM test</b>: the HTTP call is replaced with a fake answer citing a non-existent <code>BUG-9999</code>. The test confirms that the answer is rejected and the deterministic summary is kept.</p>
+<pre><code><span class="c"># run the tests</span>
+python prototype-ui\backend\test_triage.py
+
+<span class="c"># run the app</span>
+cd prototype-ui
+python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000</code></pre>
+
+<!-- 15 -->
+<h2 id="production"><span class="n">15.</span>Google Cloud deployment (planned)</h2>
+<p>The prototype keeps the same four layers. Each layer maps to a managed Google Cloud service for production scale.</p>
+<div class="diagram">
+<svg viewBox="0 0 1000 360" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Planned Google Cloud deployment">
+  <defs><marker id="gc" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#2563eb"/></marker></defs>
+  <rect x="190" y="14" width="790" height="332" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="210" y="38" font-weight="700" fill="#475569" font-size="12" letter-spacing="1.4">GOOGLE CLOUD PROJECT (planned)</text>
+  <g text-anchor="middle">
+    <rect x="20" y="140" width="140" height="70" rx="10" fill="#eaf0ff" stroke="#2563eb"/>
+    <text x="90" y="170" font-weight="700">TSR browser</text><text x="90" y="190" fill="#5a6577">support console</text>
+    <rect x="230" y="130" width="200" height="90" rx="10" fill="#fff" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="330" y="160" font-weight="700">Cloud Run</text><text x="330" y="180" fill="#5a6577">UI + FastAPI triage service</text><text x="330" y="198" fill="#5a6577">autoscaling, IAM</text>
+    <rect x="510" y="56" width="210" height="80" rx="10" fill="#fff" stroke="#6d28d9" stroke-width="1.6"/>
+    <text x="615" y="86" font-weight="700">Vertex AI &#183; Gemini</text><text x="615" y="106" fill="#5a6577">grounded summaries</text><text x="615" y="122" fill="#5a6577">+ text embeddings</text>
+    <rect x="510" y="160" width="210" height="70" rx="10" fill="#fff" stroke="#6d28d9" stroke-width="1.6"/>
+    <text x="615" y="190" font-weight="700">Vertex AI Vector Search</text><text x="615" y="210" fill="#5a6577">semantic retrieval</text>
+    <rect x="510" y="254" width="210" height="70" rx="10" fill="#fff" stroke="#a16207" stroke-width="1.6"/>
+    <text x="615" y="284" font-weight="700">Firestore</text><text x="615" y="304" fill="#5a6577">records + audit log</text>
+    <rect x="770" y="56" width="190" height="70" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="865" y="86" font-weight="700">Secret Manager</text><text x="865" y="106" fill="#5a6577">API keys</text>
+    <rect x="770" y="160" width="190" height="70" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="865" y="190" font-weight="700">Ingestion connectors</text><text x="865" y="210" fill="#5a6577">tickets, bugs, runbooks</text>
+    <rect x="770" y="254" width="190" height="70" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="865" y="284" font-weight="700">BigQuery</text><text x="865" y="304" fill="#5a6577">triage analytics</text>
+  </g>
+  <g stroke="#2563eb" stroke-width="1.7" fill="none">
+    <line x1="160" y1="175" x2="228" y2="175" marker-end="url(#gc)"/>
+    <path d="M430,155 C470,155 470,96 508,96" marker-end="url(#gc)"/>
+    <line x1="430" y1="190" x2="508" y2="195" marker-end="url(#gc)"/>
+    <path d="M430,205 C470,205 470,289 508,289" marker-end="url(#gc)"/>
+    <line x1="768" y1="195" x2="722" y2="195" marker-end="url(#gc)"/>
+    <path d="M800,230 C790,250 740,270 722,280" marker-end="url(#gc)"/>
+    <line x1="722" y1="300" x2="768" y2="292" marker-end="url(#gc)"/>
+    <path d="M770,91 C740,91 740,120 722,120" marker-end="url(#gc)"/>
+  </g>
+</svg>
+</div>
+<table>
+  <tr><th style="width:26%">Layer</th><th style="width:30%">Prototype</th><th>Production on Google Cloud</th></tr>
+  <tr><td>TSR Triage Interface</td><td>Static HTML/JS served by FastAPI</td><td>Cloud Run (or Firebase Hosting), embedded in the support console</td></tr>
+  <tr><td>Orchestration Service</td><td>FastAPI on Uvicorn</td><td>FastAPI container on Cloud Run, autoscaling, IAM-protected</td></tr>
+  <tr><td>Knowledge Layer</td><td>In-memory repositories</td><td>Records in Firestore or BigQuery; Gemini embeddings in Vertex AI Vector Search for semantic retrieval; connectors to ticketing and bug systems</td></tr>
+  <tr><td>Synthesis &amp; Grounding</td><td>Rules + optional Gemini REST call</td><td>Gemini on Vertex AI with the same grounding validator</td></tr>
+  <tr><td>Feedback &amp; audit</td><td>In-memory log</td><td>Firestore audit collection; BigQuery for analytics on time saved</td></tr>
+  <tr><td>Secrets</td><td>Environment variable</td><td>Secret Manager</td></tr>
+</table>
+<div class="callout">Vector embeddings would replace the hand-written concept clusters for semantic similarity. The version, trust and grounding guardrails stay exactly as designed, because they are rules on metadata and not on model output.</div>
+
+<!-- 16 -->
+<h2 id="limits"><span class="n">16.</span>Design decisions and current limits</h2>
+<div class="grid2">
+  <div class="card g">
+    <h4>Why this design</h4>
+    <ul style="margin:6px 0 0 -14px; font-size:14.5px; color:var(--muted);">
+      <li><b>Deterministic core:</b> every score can be explained and reproduced.</li>
+      <li><b>Rules on metadata:</b> version and trust decisions are not left to a model.</li>
+      <li><b>LLM as an editor, not a source:</b> it can reword, but cannot add facts.</li>
+      <li><b>Human in the loop:</b> drafts only, nothing sent automatically.</li>
+      <li><b>No heavy dependencies:</b> runs on any laptop, offline fallback included.</li>
+    </ul>
+  </div>
+  <div class="card a">
+    <h4>Current limits</h4>
+    <ul style="margin:6px 0 0 -14px; font-size:14.5px; color:var(--muted);">
+      <li>Concept clusters are hand-written for the demo domain; embeddings are needed to generalise.</li>
+      <li>Evaluation scenarios were used during development, so scores confirm designed behaviour rather than real-world accuracy.</li>
+      <li>Data, feedback and added records are held in memory and reset on restart.</li>
+      <li>The dataset is synthetic and contains no customer data.</li>
+    </ul>
+  </div>
+</div>
+
+<footer>Case Intelligence &amp; Precedent Finder &middot; Team 14 &middot; Technical architecture document</footer>
+</main>
+</div>
+
+<div class="viz-tip" id="vizTip" role="tooltip"></div>
+<script>
+  // ---- Real engine output for CASE-9104 (seed dataset, LLM off) ----
+  const MATCHES = [
+    ["CASE-8840","Past case",98,"Exact Match","Confirmed Fix",100,100,100,94,"used",""],
+    ["BUG-3312","Known bug",98,"Exact Match","Fix in Progress",100,100,100,92,"used",""],
+    ["CASE-9088","Open case",97,"Exact Match","Live Peer Incident",100,95,100,88,"used",""],
+    ["PB-109","Playbook",90,"Exact Match","Official / Verified",80,95,100,98,"used",""],
+    ["CASE-7412","Past case",66,"Version Mismatch","Confirmed Fix (other version)",100,75,20,45,"ctx","Version mismatch (v4.0); capped at 66"],
+    ["BUG-2811","Known bug",66,"Version Mismatch","Closed - Obsolete",100,75,20,30,"ctx","Version mismatch (v4.0) and retired"],
+    ["PB-001","Playbook",60,"General","Official / General",58,35,80,88,"ctx","Diagnostic fallback, used only for novel issues"],
+    ["PB-121","Playbook",59,"Exact Match","Official / Verified",31,55,100,98,"ctx","Below playbook threshold (60); different failure mode"],
+    ["CASE-9103","Open case",58,"Exact Match","Live Peer Incident",32,55,100,88,"ctx","Below live-peer threshold (65); different symptom"],
+    ["BUG-3355","Known bug",57,"Exact Match","Fix in Progress",30,55,100,92,"ctx","Below bug threshold (65); different failure mode"],
+    ["PB-084","Playbook",43,"Version Mismatch","Legacy-only",46,55,20,45,"ctx","Version mismatch (v4.0)"],
+    ["CASE-8102","Past case",42,"Version Mismatch","Unverified",76,75,20,22,"ctx","Unverified guess; capped at 54"],
+    ["CASE-9102","Open case",37,"Version Mismatch","Live Peer Incident",50,0,20,88,"ctx","Different component and version"],
+    ["CASE-8615","Past case",36,"Version Mismatch","Confirmed Fix",48,0,20,94,"ctx","Different component and version"],
+    ["BUG-2904","Known bug",35,"Version Mismatch","Resolved (other version)",50,0,20,72,"ctx","Different component and version"],
+  ].map(([id,cat,score,ver,status,sem,ent,vers,val,use,why]) => ({id,cat,score,ver,status,sem,ent,vers,val,use,why}));
+
+  const EVAL = [
+    ["Core acceptance scenarios", 3, 21],
+    ["Symptom-to-root-cause vocabulary gap", 5, 20],
+    ["Active concurrent peer incidents", 4, 19],
+    ["Version drift & unverified fixes", 4, 16],
+    ["Novel & low-confidence issues", 4, 16],
+  ];
+
+  const NS = "http://www.w3.org/2000/svg";
+  const css = (v) => getComputedStyle(document.querySelector(".viz")).getPropertyValue(v).trim();
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  // Bar whose data end (right side) is rounded 4px; baseline end stays square.
+  function barPath(x, y, w, h, r = 4) {
+    r = Math.min(r, w / 2, h / 2);
+    if (w <= 0) return "";
+    return `M${x},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x} Z`;
+  }
+  const tip = document.getElementById("vizTip");
+  function attachTip(g, html) {
+    g.setAttribute("tabindex", "0");
+    g.classList.add("hit");
+    const show = (x, y) => { tip.innerHTML = html; tip.style.left = Math.min(x + 14, innerWidth - 300) + "px"; tip.style.top = (y + 14) + "px"; tip.style.opacity = 1; };
+    g.addEventListener("mousemove", (e) => show(e.clientX, e.clientY));
+    g.addEventListener("mouseleave", () => (tip.style.opacity = 0));
+    g.addEventListener("focus", () => { const r = g.getBoundingClientRect(); show(r.left + r.width / 2, r.top); });
+    g.addEventListener("blur", () => (tip.style.opacity = 0));
+  }
+  function table(target, head, rows) {
+    document.getElementById(target).innerHTML =
+      `<table><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>` +
+      rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") + `</table>`;
+  }
+
+  // ---- Chart 1: ranked confidence ----
+  (function () {
+    const svg = document.getElementById("chartRanked");
+    const L = 250, R = 930, rowH = 28, top = 26, W = 1000, H = top + MATCHES.length * rowH + 36;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const x = (v) => L + (v / 100) * (R - L);
+    const ink2 = css("--ink-2"), grid = css("--grid"), axis = css("--axis");
+    [0, 25, 50, 75, 100].forEach((t) => {
+      el("line", { x1: x(t), x2: x(t), y1: top - 6, y2: H - 30, stroke: t === 0 ? axis : grid, "stroke-width": 1 }, svg);
+      el("text", { x: x(t), y: H - 12, "text-anchor": "middle", "font-size": 12, fill: ink2, style: "font-variant-numeric:tabular-nums" }, svg, t);
+    });
+    [[66, "Version-mismatch cap 66"], [54, "Unverified cap 54"]].forEach(([v, label], i) => {
+      el("line", { x1: x(v), x2: x(v), y1: top - 6, y2: H - 30, stroke: "#191919", "stroke-width": 1, opacity: 0.55 }, svg);
+      el("text", { x: x(v) + (i ? -6 : 6), y: top - 10, "text-anchor": i ? "end" : "start", "font-size": 11.5, fill: "#191919" }, svg, label);
+    });
+    MATCHES.forEach((m, i) => {
+      const y = top + i * rowH;
+      const g = el("g", {}, svg);
+      el("rect", { class: "hitbox", x: 0, y: y - 2, width: W, height: rowH, fill: "transparent" }, g);
+      el("text", { x: L - 12, y: y + 15, "text-anchor": "end", "font-size": 13, fill: "#16202f", "font-weight": m.use === "used" ? 700 : 400 }, g, `${m.id}  ·  ${m.cat}`);
+      el("path", { class: "mk", d: barPath(x(0), y + 3, x(m.score) - x(0), rowH - 8), fill: m.use === "used" ? css("--series-1") : css("--muted-mark") }, g);
+      el("text", { x: x(m.score) + 6, y: y + 15, "font-size": 12.5, fill: "#16202f" }, g, m.score);
+      attachTip(g, `<b>${m.id}</b> (${m.cat})<br>Confidence <b>${m.score}</b> · ${m.ver}<br>Status: ${m.status}<br>${m.use === "used" ? "Used for alerts / action plan" : "Context only: " + m.why}`);
+    });
+    table("tableRanked", ["Record", "Source", "Confidence", "Version", "Status", "Role"],
+      MATCHES.map((m) => [m.id, m.cat, m.score, m.ver, m.status, m.use === "used" ? "Used" : "Context: " + m.why]));
+  })();
+
+  // ---- Chart 2: score composition ----
+  (function () {
+    const ids = ["CASE-8840", "BUG-3312", "CASE-9088", "PB-109", "CASE-7412", "CASE-8102"];
+    const rows = ids.map((id) => MATCHES.find((m) => m.id === id));
+    const svg = document.getElementById("chartStack");
+    const L = 110, R = 730, rowH = 40, top = 10, W = 1000, H = top + rows.length * rowH + 34;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const x = (v) => L + (v / 100) * (R - L);
+    const ink2 = css("--ink-2");
+    [0, 25, 50, 75, 100].forEach((t) => {
+      el("line", { x1: x(t), x2: x(t), y1: top, y2: H - 28, stroke: t === 0 ? css("--axis") : css("--grid") }, svg);
+      el("text", { x: x(t), y: H - 10, "text-anchor": "middle", "font-size": 12, fill: ink2 }, svg, t);
+    });
+    const parts = [["Semantic", "sem", 0.44, "--series-1"], ["Entity / error", "ent", 0.24, "--series-2"], ["Version", "vers", 0.20, "--series-3"], ["Validity", "val", 0.12, "--series-4"]];
+    const tableRows = [];
+    rows.forEach((m, i) => {
+      const y = top + i * rowH + 8;
+      el("text", { x: L - 12, y: y + 15, "text-anchor": "end", "font-size": 13, fill: "#16202f" }, svg, m.id);
+      let acc = 0;
+      const contribs = parts.map(([name, key, w, color]) => ({ name, w, color, raw: m[key], pts: m[key] * w }));
+      const total = contribs.reduce((s, c) => s + c.pts, 0);
+      contribs.forEach((c, k) => {
+        const g = el("g", {}, svg);
+        const x0 = x(acc) + (k ? 1 : 0), w = x(acc + c.pts) - x(acc) - (k < 3 ? 1 : 0);
+        el("rect", { class: "hitbox", x: x0, y: y - 2, width: Math.max(w, 1), height: 26, fill: "transparent" }, g);
+        if (k === 3) el("path", { class: "mk", d: barPath(x0, y, w, 22), fill: css(c.color) }, g);
+        else el("rect", { class: "mk", x: x0, y, width: Math.max(w, 0), height: 22, fill: css(c.color) }, g);
+        attachTip(g, `<b>${m.id}</b> · ${c.name}<br>sub-score ${c.raw} &times; ${c.w} = <b>${c.pts.toFixed(1)}</b> pts`);
+        acc += c.pts;
+      });
+      let reason = "";
+      if (m.status === "Unverified") reason = "unverified: ×0.72, cap 54";
+      else if (m.ver === "Version Mismatch") reason = "version-mismatch cap 66";
+      else if (total > 98) reason = "maximum is 98";
+      el("line", { x1: x(m.score), x2: x(m.score), y1: y - 5, y2: y + 27, stroke: "#191919", "stroke-width": 3 }, svg);
+      el("text", { x: x(Math.max(total, m.score)) + 8, y: y + 15, "font-size": 12.5, fill: "#16202f" }, svg,
+        reason ? `raw ${total.toFixed(0)} → final ${m.score} (${reason})` : `final ${m.score}`);
+      tableRows.push([m.id, ...contribs.map((c) => c.pts.toFixed(1)), total.toFixed(1), m.score]);
+    });
+    table("tableStack", ["Record", "Semantic", "Entity / error", "Version", "Validity", "Raw total", "Final"], tableRows);
+  })();
+
+  // ---- Chart 3: evaluation by group ----
+  (function () {
+    const svg = document.getElementById("chartEval");
+    const L = 330, R = 900, rowH = 38, top = 8, W = 1000, H = top + EVAL.length * rowH + 30;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const max = 25, x = (v) => L + (v / max) * (R - L);
+    [0, 5, 10, 15, 20, 25].forEach((t) => {
+      el("line", { x1: x(t), x2: x(t), y1: top, y2: H - 26, stroke: t === 0 ? css("--axis") : css("--grid") }, svg);
+      el("text", { x: x(t), y: H - 8, "text-anchor": "middle", "font-size": 12, fill: css("--ink-2") }, svg, t);
+    });
+    EVAL.forEach(([name, n, checks], i) => {
+      const y = top + i * rowH + 6;
+      const g = el("g", {}, svg);
+      el("rect", { class: "hitbox", x: 0, y: y - 4, width: W, height: rowH - 4, fill: "transparent" }, g);
+      el("text", { x: L - 12, y: y + 16, "text-anchor": "end", "font-size": 13, fill: "#16202f" }, g, `${name} (${n})`);
+      el("path", { class: "mk", d: barPath(x(0), y, x(checks) - x(0), 24), fill: css("--series-1") }, g);
+      el("text", { x: x(checks) + 8, y: y + 16, "font-size": 12.5, fill: "#16202f" }, g, `${checks} / ${checks} passed`);
+      attachTip(g, `<b>${name}</b><br>${n} scenarios · ${checks} of ${checks} checks passed`);
+    });
+    table("tableEval", ["Scenario group", "Scenarios", "Checks passed", "Checks total"], EVAL.map(([a, b, c]) => [a, b, c, c]));
+  })();
+
+  // Highlight the current section in the sidebar while scrolling.
+  const links = Array.from(document.querySelectorAll("#toc a"));
+  const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        links.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id));
+      }
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  sections.forEach((s) => s && obs.observe(s));
+</script>
+</body>
+</html>
